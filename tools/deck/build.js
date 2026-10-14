@@ -1,0 +1,540 @@
+// يبني عرض PowerPoint تفاعليًا لدرس من دروس التحفة السنية.
+// الاستخدام: node build.js lessons/01.js [مجلد الإخراج]
+// الترتيب: الغلاف ← الفهرس ← نص المتن ← الملخص والشواهد ← الخريطة الذهنية ← التقويم ← نموذج الإجابة ← الختام
+// الحركات والانتقالات والروابط تُضاف بعد الكتابة عبر animate.py من ملف manifest.
+const pptxgen = require('pptxgenjs');
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const sharp = require('sharp');
+const React = require('react');
+const { renderToStaticMarkup } = require('react-dom/server');
+const Fa = require('react-icons/fa');
+const { Assets } = require('./assets');
+const QURAN = require('quran-json/dist/quran.json');
+
+// ---------- الهوية ----------
+const C = {
+  dark: '053524', green: '0a6e4b', gold: 'b8862b', goldL: 'e9b44c', cream: 'fff2c8',
+  ink: '1f2a24', muted: '5f6f66', paper: 'ffffff', ok: '1e8e4f', bad: 'c0392b',
+};
+const BRANCH = ['0a6e4b', '1f6f8b', 'a8741a', '8a3b5c', '5b4a8b', '2f7d5b', '9a4f1e'];
+const HEAD = 'Aref Ruqaa', BODY = 'Tajawal';
+const W = 13.333, H = 7.5;
+const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+const LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
+
+// ---------- القرآن من المصدر ----------
+function ayah(ref, words) {
+  const [s, a] = ref.split(':').map(Number);
+  const sura = QURAN[s - 1];
+  let text = sura.verses[a - 1].text.replace('۞', '').trim();
+  let partial = false;
+  if (words) {
+    const all = text.split(/\s+/);
+    const [from, to] = words;
+    text = all.slice(from - 1, to).join(' ');
+    partial = from > 1 || to < all.length;
+    text = text.replace(/[ۖ-ۜ]+$/, '').trim();
+  }
+  return { text, sura: sura.name, no: a, label: `سورة ${sura.name}، ${partial ? 'من ' : ''}الآية ${AR(a)}` };
+}
+
+// ---------- أيقونات ----------
+async function icon(name, color, size = 256) {
+  const svg = renderToStaticMarkup(React.createElement(Fa[name], { color: '#' + color, size }));
+  const buf = await sharp(Buffer.from(svg)).png().toBuffer();
+  return 'image/png;base64,' + buf.toString('base64');
+}
+
+// ---------- تقدير ارتفاع النص ----------
+function textH(str, wIn, pt, lh = 1.3) {
+  const cpl = Math.max(8, Math.floor((wIn - 0.2) * 72 / (pt * 0.47)));
+  const lines = String(str).split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / cpl)), 0);
+  return lines * pt * lh / 72 + 0.16;
+}
+
+// **نص** يصير عريضًا بلون مميز
+// كل سطر (\n) يُقسَّم على حدة، وآخر قطعة في السطر تحمل breakLine
+function runs(str, base, accent) {
+  const lines = String(str).split('\n');
+  const out = [];
+  let bold = false;
+  lines.forEach((line, li) => {
+    const parts = line.split('**');
+    const seg = [];
+    parts.forEach((t, i) => {
+      if (i > 0) bold = !bold;
+      if (t) seg.push({ text: t, options: { ...base, ...(bold ? { bold: true, color: accent || base.color } : {}) } });
+    });
+    if (!seg.length) seg.push({ text: ' ', options: { ...base } });
+    if (li < lines.length - 1) seg[seg.length - 1].options.breakLine = true;
+    out.push(...seg);
+  });
+  return out;
+}
+
+async function build(lessonFile, outDir) {
+  const L = require(path.resolve(lessonFile));
+  const assets = new Assets(path.join(__dirname, '.cache'));
+  await assets.open();
+  const BG = { dark: await assets.background('dark'), light: await assets.background('light'), map: await assets.background('map') };
+  const ICON = {};
+  for (const [k, n, c] of [
+    ['home', 'FaHome', 'ffffff'], ['matn', 'FaScroll', C.gold], ['sum', 'FaLightbulb', C.gold],
+    ['map', 'FaProjectDiagram', C.gold], ['quiz', 'FaClipboardCheck', C.gold], ['ans', 'FaKey', C.gold],
+    ['quran', 'FaBookOpen', C.green], ['hadith', 'FaMosque', C.green], ['poem', 'FaFeatherAlt', C.green],
+    ['click', 'FaHandPointer', C.gold],
+  ]) ICON[k] = await icon(n, c);
+
+  const pres = new pptxgen();
+  pres.layout = 'LAYOUT_WIDE';
+  pres.author = 'أ. طلال سعود المهلهل';
+  pres.title = `الدرس ${L.no}: ${L.title}`;
+  pres.theme = { headFontFace: HEAD, bodyFontFace: BODY };
+
+  const manifest = [];
+  let cur; // {slide, m, n}
+  // التقويم الشامل (comprehensive) ليس فيه إلا قسما التقويم ونموذج الإجابة
+  const SECTIONS = [
+    { key: 'matn', title: 'نص المتن', icon: 'matn' },
+    { key: 'sum', title: 'الملخص والشواهد', icon: 'sum' },
+    { key: 'map', title: 'الخريطة الذهنية', icon: 'map' },
+    { key: 'quiz', title: 'التقويم', icon: 'quiz' },
+    { key: 'ans', title: 'نموذج الإجابة', icon: 'ans' },
+  ].filter((s) => !L.comprehensive || ['quiz', 'ans'].includes(s.key));
+  const sn = (key) => SECTIONS.findIndex((s) => s.key === key) + 1;
+  const LBL = L.label || `الدرس ${AR(L.no)}`;
+  const sectionSlide = {};
+  const AGENDA = 2;
+
+  function newSlide(kind, bg) {
+    const slide = pres.addSlide();
+    slide.background = { path: BG[bg] };
+    const m = { kind, steps: [], triggers: [], links: {} };
+    manifest.push(m);
+    cur = { slide, m, n: 0, no: manifest.length };
+    return cur;
+  }
+  const name = () => `o${++cur.n}`;
+  // الهوامش تُكتب هنا بالبوصة وبترتيب CSS [أعلى، يمين، أسفل، يسار]،
+  // وpptxgenjs يقرؤها بالنقاط وبترتيب [يسار، يمين، أسفل، أعلى]
+  const pts = (m) => (Array.isArray(m) ? [m[3], m[1], m[2], m[0]].map((v) => v * 72) : m * 72);
+  const T = (text, o) => { const n = o.objectName || name(); cur.slide.addText(text, { isTextBox: true, rtlMode: true, lang: 'ar-SA', fontFace: BODY, align: 'right', valign: 'middle', ...o, margin: pts(o.margin ?? 0.08), objectName: n }); return n; };
+  const S = (shape, o) => { const n = name(); cur.slide.addShape(shape, { ...o, objectName: n }); return n; };
+  const I = (o) => { const n = name(); cur.slide.addImage({ ...o, objectName: n }); return n; };
+  const step = (items, opt = {}) => cur.m.steps.push({ auto: !!opt.auto, items });
+  // نجمة مفرّغة تدور ببطء بلا توقف (زخرفة الشرائح الداكنة)
+  const spinStar = (x, y, d, transp = 35, width = 1.5) => S(pres.shapes.STAR_8_POINT, { x, y, w: d, h: d, fill: { type: 'none' }, line: { color: C.goldL, width, transparency: transp } });
+  const navLinks = [];
+  const fx = (names, f = 'fade', d0 = 0, gap = 0) => names.map((n, i) => ({ n, fx: f, delay: d0 + i * gap }));
+  const shadow = () => ({ type: 'outer', color: '000000', opacity: 0.16, blur: 8, offset: 2, angle: 90 });
+
+  function homeButton(dark) {
+    const o = S(pres.shapes.OVAL, { x: 0.45, y: 6.8, w: 0.5, h: 0.5, fill: { color: dark ? C.gold : C.green }, line: { color: 'ffffff', width: 1.5 } });
+    const i = I({ data: ICON.home, x: 0.57, y: 6.92, w: 0.26, h: 0.26 });
+    cur.m.links[o] = AGENDA; cur.m.links[i] = AGENDA;
+  }
+  function footer(dark, secNo) {
+    T(`${LBL} · ${L.title}  |  التحفة السنية`, { x: 8.2, y: 6.88, w: 4.65, h: 0.36, fontSize: 11, color: dark ? 'cfe3d8' : C.muted, valign: 'middle' });
+    homeButton(dark);
+    // نجوم الأقسام: الحالي ممتلئ، والباقي مفرّغ، وكلها روابط
+    const d = 0.36, g = 0.14, x0 = W / 2 + (SECTIONS.length * d + (SECTIONS.length - 1) * g) / 2 - d;
+    SECTIONS.forEach((sec, i) => {
+      const on = i + 1 === secNo;
+      const n = T(AR(i + 1), { shape: pres.shapes.STAR_8_POINT, x: x0 - i * (d + g), y: 6.88, w: d, h: d, fill: on ? { color: C.gold } : { color: dark ? C.dark : 'ffffff' }, line: { color: dark ? C.goldL : C.gold, width: 1 }, color: on ? 'ffffff' : (dark ? C.goldL : C.gold), fontSize: 10, bold: true, align: 'center', margin: 0 });
+      navLinks.push({ m: cur.m, n, key: sec.key });
+    });
+  }
+  // إطار الشريحة الفاتحة: عنوان + نجمة القسم + شارة القسم
+  function frame(kind, title, secNo, secTitle) {
+    newSlide(kind, kind === 'map' ? 'map' : 'light');
+    T(AR(secNo), { shape: pres.shapes.STAR_8_POINT, x: 12.08, y: 0.32, w: 0.75, h: 0.75, fill: { color: C.gold }, line: { color: 'ffffff', width: 1 }, color: 'ffffff', fontSize: 18, bold: true, align: 'center', margin: 0 });
+    T(title, { x: 3.4, y: 0.3, w: 8.5, h: 0.82, fontFace: HEAD, fontSize: 32, color: C.dark, bold: true });
+    T(secTitle, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.2, x: 0.5, y: 0.45, w: 2.5, h: 0.48, fill: { color: C.cream }, line: { color: C.goldL, width: 1 }, color: C.dark, fontSize: 14, bold: true, align: 'center' });
+    footer(false, secNo);
+  }
+
+  // ===== ١) الغلاف =====
+  newSlide('cover', 'dark');
+  const sp1 = spinStar(8.85, 1.05, 3.9, 30, 2);
+  const sp2 = spinStar(-1.6, 4.3, 5.2, 78, 2.5);
+  const sp3 = spinStar(11.9, 5.6, 1.6, 60, 1.25);
+  const starTxt = L.star || AR(L.no);
+  const st = T(starTxt, { shape: pres.shapes.STAR_8_POINT, x: 9.35, y: 1.55, w: 2.9, h: 2.9, fill: { color: C.gold }, line: { color: C.cream, width: 3 }, color: C.dark, fontSize: starTxt.length > 2 ? 44 : 80, bold: true, align: 'center', margin: 0, shadow: shadow() });
+  const lb = T(`${L.part} · ${LBL}`, { x: 1.0, y: 1.45, w: 8.0, h: 0.6, fontSize: 22, color: C.goldL, bold: true });
+  const tt = T(L.title, { x: 0.8, y: 2.05, w: 8.2, h: 1.7, fontFace: HEAD, fontSize: 64, color: C.cream, bold: true });
+  const bk = T('التحفة السنية بشرح المقدمة الآجرومية', { x: 1.0, y: 3.8, w: 8.0, h: 0.6, fontFace: 'Amiri', fontSize: 26, color: 'ffffff' });
+  const au = T('لمحمد محيي الدين عبد الحميد', { x: 1.0, y: 4.35, w: 8.0, h: 0.45, fontSize: 16, color: 'cfe3d8' });
+  const te = T('إعداد: أ. طلال سعود المهلهل — قسم التربية الإسلامية', { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.25, x: 3.6, y: 5.55, w: 5.4, h: 0.6, fill: { color: C.dark, transparency: 20 }, line: { color: C.goldL, width: 1.25 }, color: C.cream, fontSize: 16, align: 'center' });
+  step([...fx([st], 'zoom'), ...fx([lb, tt], 'up', 300, 250), ...fx([bk, au, te], 'fade', 900, 200), ...fx([sp1, sp2, sp3], 'spin')], { auto: true });
+
+  // ===== ٢) الفهرس =====
+  newSlide('agenda', 'dark');
+  T(L.comprehensive ? 'عناصر التقويم' : 'عناصر الدرس', { x: 3.0, y: 0.45, w: 7.33, h: 0.95, fontFace: HEAD, fontSize: 44, color: C.cream, bold: true, align: 'center' });
+  T('اضغط على أي عنصر للانتقال إليه', { x: 3.0, y: 1.35, w: 7.33, h: 0.45, fontSize: 15, color: 'cfe3d8', align: 'center' });
+  const agendaItems = [];
+  const cw = 2.3, gap = 0.22, x0 = W - 0.62 - cw;
+  SECTIONS.forEach((s, i) => {
+    const x = x0 - i * (cw + gap);
+    const card = T([
+      { text: AR(i + 1), options: { fontSize: 30, bold: true, color: C.gold, breakLine: true } },
+      { text: s.title, options: { fontSize: 20, bold: true, color: C.dark } },
+    ], { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.18, x, y: 3.35, w: cw, h: 2.3, fill: { color: 'fffdf6' }, line: { color: C.goldL, width: 2 }, align: 'center', valign: 'bottom', margin: [0.1, 0.1, 0.35, 0.1], shadow: shadow() });
+    const ring = S(pres.shapes.OVAL, { x: x + cw / 2 - 0.62, y: 2.78, w: 1.24, h: 1.24, fill: { color: C.dark }, line: { color: C.goldL, width: 2 } });
+    const ic = I({ data: ICON[s.icon], x: x + cw / 2 - 0.36, y: 3.14, w: 0.72, h: 0.72 });
+    agendaItems.push({ card, ic, ring, key: s.key });
+  });
+  step(agendaItems.flatMap((a, i) => fx([a.ring, a.ic, a.card], 'up', i * 180)), { auto: true });
+  homeButton(true);
+  const agendaManifest = cur.m;
+
+  function section(key) {
+    const i = sn(key) - 1;
+    const s = SECTIONS[i];
+    newSlide('section', 'dark');
+    sectionSlide[s.key] = cur.no;
+    const sp = spinStar(4.92, 0.75, 3.5, 30, 2);
+    const sp2 = spinStar(i % 2 ? 10.6 : -0.9, i % 2 ? -0.8 : 4.6, 3.4, 80, 2);
+    const star = T(AR(i + 1), { shape: pres.shapes.STAR_8_POINT, x: 5.42, y: 1.25, w: 2.5, h: 2.5, fill: { color: C.gold }, line: { color: C.cream, width: 3 }, color: C.dark, fontSize: 64, bold: true, align: 'center', margin: 0 });
+    const t = T(s.title, { x: 1.5, y: 4.0, w: 10.33, h: 1.2, fontFace: HEAD, fontSize: 56, color: C.cream, bold: true, align: 'center' });
+    const sub = T(`${LBL}: ${L.title}`, { x: 1.5, y: 5.2, w: 10.33, h: 0.55, fontSize: 20, color: C.goldL, align: 'center' });
+    step([...fx([star], 'zoom'), ...fx([t, sub], 'up', 350, 250), ...fx([sp, sp2], 'spin')], { auto: true });
+    footer(true, i + 1);
+  }
+
+  // ===== ٣) نص المتن =====
+  if (!L.comprehensive) {
+  section('matn');
+  {
+    // نص المتن: إن طال حتى صغر خطه عن ٢٢ نقسمه على شريحتين
+    const boxW = 12.3, x = 0.52;
+    const fit = (paras) => [26, 24, 22, 20, 19, 18].find((p) => paras.reduce((h, s) => h + textH(s.replace(/\*\*/g, ''), boxW - 0.6, p, 1.6) + 0.12, 0) <= 5.2) || 17;
+    let groups = [L.matn];
+    if (fit(L.matn) < 22 && L.matn.length > 1) {
+      let best = 1, bestPt = 0;
+      for (let k = 1; k < L.matn.length; k++) {
+        const p = Math.min(fit(L.matn.slice(0, k)), fit(L.matn.slice(k)));
+        if (p > bestPt) { bestPt = p; best = k; }
+      }
+      groups = [L.matn.slice(0, best), L.matn.slice(best)];
+    }
+    groups.forEach((paras, gi) => {
+      frame('matn', groups.length > 1 ? `نص المتن (${AR(gi + 1)} من ${AR(groups.length)})` : 'نص المتن', 1, 'نص المتن');
+      const pt = fit(paras);
+      S(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.32, w: boxW, h: 5.4, rectRadius: 0.15, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 }, shadow: shadow() });
+      let y = 1.5;
+      const ns = paras.map((p) => {
+        const h = textH(p.replace(/\*\*/g, ''), boxW - 0.6, pt, 1.6);
+        const n = T(runs(p, { fontFace: 'Amiri', fontSize: pt, color: C.ink }, C.green), { x: x + 0.3, y, w: boxW - 0.6, h, lineSpacingMultiple: 1.25, valign: 'top' });
+        y += h + 0.12;
+        return n;
+      });
+      ns.forEach((n) => step(fx([n], 'wipe')));
+    });
+  }
+
+  }
+
+  // ===== ٤) الملخص والشواهد =====
+  if (!L.comprehensive) {
+  section('sum');
+  for (const sm of L.summary) {
+    frame('content', sm.title, 2, 'الملخص');
+    let y = 1.32;
+    if (sm.lead) {
+      const h = Math.max(0.75, textH(sm.lead.replace(/\*\*/g, ''), 12.0, 20) + 0.1);
+      const n = T(runs(sm.lead, { fontSize: 20, color: C.dark }, C.green), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 0.52, y, w: 12.3, h, fill: { color: 'e9f4ee' }, line: { color: 'b9dcc8', width: 1 }, margin: [0.1, 0.25, 0.1, 0.25] });
+      step(fx([n], 'fade'));
+      y += h + 0.25;
+    }
+    const avail = 6.62 - y - (sm.note ? 0.95 : 0);
+    if (sm.cards) {
+      const n = sm.cards.length;
+      const cols = sm.cols || Math.min(n, n === 4 ? 4 : 3);
+      const rows = Math.ceil(n / cols);
+      const g = 0.25, cw = (12.3 - g * (cols - 1)) / cols, ch = (avail - g * (rows - 1)) / rows;
+      const pt = Math.min(22, ...sm.cards.map((c) => { for (let p = 22; p >= 14; p--) if (textH(c.p.replace(/\*\*/g, ''), cw - 0.45, p, 1.4) + 0.9 <= ch) return p; return 14; }));
+      sm.cards.forEach((c, i) => {
+        const r = Math.floor(i / cols), k = i % cols;
+        const x = 12.82 - (k + 1) * cw - k * g, yy = y + r * (ch + g);
+        const col = c.color || BRANCH[((sm.colorBase || 0) + (sm.oneColor ? 0 : i)) % BRANCH.length];
+        const card = T([
+          { text: c.h, options: { fontSize: Math.min(26, pt + 5), bold: true, color: col, breakLine: true } },
+          ...runs(c.p, { fontSize: pt, color: C.ink }, col),
+        ], { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x, y: yy, w: cw, h: ch, fill: { color: 'ffffff' }, line: { color: col, width: 1.5 }, valign: 'top', margin: [0.3, 0.2, 0.12, 0.2], paraSpaceBefore: 4, lineSpacingMultiple: 1.15, shadow: shadow() });
+        const badge = T(c.badge || AR(i + 1), { shape: pres.shapes.OVAL, x: x - 0.16, y: yy - 0.2, w: 0.46, h: 0.46, fill: { color: col }, line: { color: 'ffffff', width: 1 }, color: 'ffffff', fontSize: c.badge ? 12 : 16, bold: true, align: 'center', margin: 0 });
+        step([...fx([card], 'up'), ...fx([badge], 'zoom', 250)]);
+      });
+      y += avail + 0.2;
+    }
+    if (sm.rows) {
+      const n = sm.rows.length, g = 0.14;
+      const rh = Math.min(1.25, (avail - g * (n - 1)) / n);
+      const pt = Math.min(22, ...sm.rows.map((r) => { for (let p = 22; p >= 14; p--) if (textH(r.h + ': ' + r.p.replace(/\*\*/g, ''), 10.9, p, 1.3) <= rh) return p; return 14; }));
+      sm.rows.forEach((r, i) => {
+        const yy = y + i * (rh + g);
+        const col = BRANCH[((sm.colorBase || 0) + (sm.oneColor ? 0 : i)) % BRANCH.length];
+        const num = T(AR(i + 1), { shape: pres.shapes.OVAL, x: 12.2, y: yy + rh / 2 - 0.3, w: 0.6, h: 0.6, fill: { color: col }, line: { color: 'ffffff', width: 1 }, color: 'ffffff', fontSize: 18, bold: true, align: 'center', margin: 0 });
+        const box = T([
+          { text: r.h + ':  ', options: { fontSize: pt + 1, bold: true, color: col } },
+          ...runs(r.p, { fontSize: pt, color: C.ink }, col),
+        ], { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x: 0.52, y: yy, w: 11.55, h: rh, fill: { color: 'ffffff' }, line: { color: 'dfe7e2', width: 1 }, margin: [0.06, 0.2, 0.06, 0.2], shadow: shadow() });
+        step([...fx([num], 'zoom'), ...fx([box], 'wipe', 150)]);
+      });
+      y += avail + 0.2;
+    }
+    if (sm.def) {
+      const n = T(runs(sm.def, { fontSize: 22, color: C.ink }, C.green), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 1.2, y: y + 0.3, w: 10.9, h: Math.min(avail - 0.4, 2.6), fill: { color: 'ffffff' }, line: { color: C.green, width: 2 }, align: 'center', margin: 0.3, lineSpacingMultiple: 1.25, shadow: shadow() });
+      step(fx([n], 'zoom'));
+    }
+    if (sm.note) {
+      const nt = T([{ text: (sm.noteTitle || 'تنبيه') + ':  ', options: { bold: true, color: 'a8741a', fontSize: 16 } }, ...runs(sm.note, { fontSize: 15, color: C.ink }, 'a8741a')],
+        { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x: 0.52, y: 6.62 - 0.82, w: 12.3, h: 0.82, fill: { color: 'fff7e0' }, line: { color: C.goldL, width: 1 }, margin: [0.05, 0.2, 0.05, 0.2] });
+      step(fx([nt], 'up'));
+    }
+  }
+
+  // الشواهد المعربة
+  for (const ex of L.examples) {
+    const kind = ex.quran ? 'quran' : ex.hadith ? 'hadith' : 'poem';
+    const kindLabel = { quran: 'شاهد من القرآن الكريم', hadith: 'شاهد من الحديث النبوي', poem: 'شاهد من الشعر العربي' }[kind];
+    frame('example', kindLabel, 2, 'الشواهد المعربة');
+    let img, ref;
+    if (kind === 'quran') {
+      const a = ayah(ex.quran, ex.words);
+      img = await assets.text(`﴿${a.text}﴾`, { size: 40, color: '#053524', maxW: 11.0 });
+      ref = a.label;
+    } else if (kind === 'hadith') {
+      img = await assets.text(`«${ex.hadith}»`, { font: 'Amiri', size: 36, color: '#053524', maxW: 11.0, lh: 1.7 });
+      ref = ex.src;
+    } else {
+      img = await assets.text(`${ex.poem[0]}          ${ex.poem[1]}`, { font: 'Amiri', size: 34, color: '#053524', maxW: 11.6, lh: 1.7 });
+      ref = ex.poet;
+    }
+    const scale = Math.min(1.35, 1.45 / img.h, 11.4 / img.w);
+    const iw = img.w * scale, ih = img.h * scale;
+    const plate = S(pres.shapes.ROUNDED_RECTANGLE, { x: 0.52, y: 1.28, w: 12.3, h: ih + 0.62, rectRadius: 0.14, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 } });
+    const pic = I({ path: img.path, x: (W - iw) / 2, y: 1.33, w: iw, h: ih, altText: ex.quran ? ayah(ex.quran, ex.words).text : (ex.hadith || ex.poem.join(' ')) });
+    const ic = I({ data: ICON[kind], x: 12.25, y: 1.36, w: 0.4, h: 0.4 });
+    const rf = T(`${ref}${ex.shahid ? '  —  الشاهد: ' + ex.shahid : ''}`, { x: 0.7, y: 1.33 + ih + 0.02, w: 11.95, h: 0.5, fontSize: 14, color: C.gold, bold: true, align: 'center' });
+    void plate; void ic;
+    step([...fx([pic], 'fade'), ...fx([rf], 'fade', 300)], { auto: true });
+    if (ex.rows && ex.rows.length) {
+      let y = 1.28 + ih + 0.62 + 0.22;
+      const colW = [2.0, 2.35, 7.75], xs = [12.82 - 2.0, 12.82 - 2.0 - 0.05 - 2.35, 0.52];
+      const hdr = ['الكلمة', 'نوعها ودليله', 'إعرابها'];
+      const hh = 0.42;
+      hdr.forEach((t, k) => T(t, { shape: pres.shapes.RECTANGLE, x: xs[k], y, w: colW[k], h: hh, fill: { color: C.dark }, color: C.cream, fontSize: 15, bold: true, align: 'center', margin: 0 }));
+      y += hh + 0.05;
+      const avail = 6.68 - y;
+      let pt = 24;
+      const rowH = (r, p) => Math.max(p * 2.1 / 72, textH(r[2], colW[2] - 0.3, p, 1.3), textH(r[1], colW[1] - 0.15, p - 1, 1.3));
+      const need = (p) => ex.rows.reduce((s, r) => s + rowH(r, p) + 0.05, 0);
+      while (pt > 14 && need(pt) > avail) pt--;
+      ex.rows.forEach((r, i) => {
+        const rh = rowH(r, pt);
+        const fill = i % 2 ? 'f4f8f5' : 'ffffff';
+        const a = T(r[0], { shape: pres.shapes.RECTANGLE, x: xs[0], y, w: colW[0], h: rh, fill: { color: 'e9f4ee' }, line: { color: 'cfe0d6', width: 0.75 }, fontFace: 'Amiri', fontSize: pt + 3, bold: true, color: C.dark, align: 'center', margin: 0.04 });
+        const b = T(r[1], { shape: pres.shapes.RECTANGLE, x: xs[1], y, w: colW[1], h: rh, fill: { color: fill }, line: { color: 'cfe0d6', width: 0.75 }, fontSize: pt - 1, color: C.gold, bold: true, align: 'center', margin: 0.04 });
+        const c = T(runs(r[2], { fontSize: pt, color: C.ink }, C.green), { shape: pres.shapes.RECTANGLE, x: xs[2], y, w: colW[2], h: rh, fill: { color: fill }, line: { color: 'cfe0d6', width: 0.75 }, margin: [0.03, 0.12, 0.03, 0.12] });
+        step(fx([a, b, c], 'wipe', 0, 120));
+        y += rh + 0.05;
+      });
+    }
+  }
+
+  }
+
+  // ===== ٥) الخريطة الذهنية =====
+  if (!L.comprehensive) {
+  section('map');
+  frame('map', 'الخريطة الذهنية', 3, 'الخريطة الذهنية');
+    const tree = L.map;
+    const br = tree.c;
+    // توزيع الفروع على الجانبين بحيث يتقارب عدد الأوراق (الأول يمينًا)
+    const sides = [[], []], load = [0, 0];
+    br.forEach((b) => { const k = load[0] <= load[1] ? 0 : 1; sides[k].push(b); load[k] += Math.max(1, (b.c || []).length) + 0.4; });
+    const top = 1.3, bottom = 6.72;
+    const cx = W / 2, cy = (top + bottom) / 2;
+    const cW = 2.1, cH = 1.0;
+    const center = T(tree.t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.2, x: cx - cW / 2, y: cy - cH / 2, w: cW, h: cH, fill: { color: C.dark }, line: { color: C.goldL, width: 3 }, fontFace: HEAD, fontSize: 30, bold: true, color: C.cream, align: 'center', margin: 0, shadow: shadow() });
+    step(fx([center], 'zoom'));
+    const line = (x1, y1, x2, y2, color, w) => S(pres.shapes.LINE, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.max(0.001, Math.abs(x2 - x1)), h: Math.max(0.001, Math.abs(y2 - y1)), flipV: (x2 > x1) !== (y2 > y1), line: { color, width: w } });
+    let bi = 0;
+    sides.forEach((list, side) => {
+      const right = side === 0;
+      const rows = list.reduce((s, b) => s + Math.max(1, (b.c || []).length), 0);
+      const gapB = 0.22;
+      const rowH = Math.min(0.78, (bottom - top - gapB * (list.length - 1)) / rows);
+      const used = rows * rowH + gapB * (list.length - 1);
+      let y = top + (bottom - top - used) / 2;
+      const bW = 1.85, lW = 3.0;
+      const bx = right ? cx + 1.4 : cx - 1.4 - bW;
+      const lx = right ? W - 0.35 - lW : 0.35;
+      list.forEach((b) => {
+        const col = BRANCH[bi++ % BRANCH.length];
+        const leaves = b.c || [];
+        const blockH = Math.max(1, leaves.length) * rowH;
+        const by = y + blockH / 2;
+        const names = [];
+        names.push(line(right ? cx + cW / 2 : cx - cW / 2, cy, right ? bx : bx + bW, by, col, 2.5));
+        names.push(T(b.t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.18, x: bx, y: by - 0.3, w: bW, h: 0.6, fill: { color: col }, line: { color: 'ffffff', width: 1.5 }, fontSize: 17, bold: true, color: 'ffffff', align: 'center', margin: 0.03, shadow: shadow() }));
+        const leafNames = [];
+        leaves.forEach((lf, k) => {
+          const ly = y + k * rowH + 0.04, lh = rowH - 0.08;
+          names.push(line(right ? bx + bW : bx, by, right ? lx : lx + lW, ly + lh / 2, col, 1.5));
+          const ps = lf.d && lf.d.length > 30 ? 11 : lh < 0.62 ? 12 : 13;
+          leafNames.push(T([
+            { text: lf.t, options: { fontSize: ps + 2.5, bold: true, color: col, breakLine: !!lf.d } },
+            ...(lf.d ? [{ text: lf.d, options: { fontSize: ps, color: C.ink } }] : []),
+          ], { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x: lx, y: ly, w: lW, h: lh, fill: { color: 'ffffff' }, line: { color: col, width: 1.25 }, align: 'center', margin: 0.03, lineSpacingMultiple: 0.95 }));
+        });
+        step([...fx(names, 'fade'), ...fx(leafNames, 'zoom', 200, 90)]);
+        y += blockH + gapB;
+      });
+    });
+  }
+
+  // ===== ٦) التقويم =====
+  section('quiz');
+  const answers = [];
+  const qHead = (i, q) => `السؤال ${AR(i + 1)} · ${q.label}`;
+  async function ayahImg(spec, size = 34, maxW = 11.4) {
+    const a = ayah(spec.ref, spec.words);
+    const img = await assets.text(`﴿${a.text}﴾`, { size, color: '#053524', maxW });
+    return { img, a };
+  }
+  function qText(q, y) {
+    const h = Math.max(0.7, textH(q.q.replace(/\*\*/g, ''), 12.1, 22));
+    T(runs(q.q, { fontSize: 22, bold: true, color: C.dark }, C.green), { x: 0.6, y, w: 12.2, h, valign: 'top' });
+    return y + h + 0.08;
+  }
+  async function putAyah(spec, y, maxH = 0.9) {
+    const { img, a } = await ayahImg(spec);
+    const s = Math.min(1, maxH / img.h, 11.6 / img.w);
+    I({ path: img.path, x: (W - img.w * s) / 2, y, w: img.w * s, h: img.h * s, altText: a.text });
+    T(`[${a.label}]`, { x: 3.5, y: y + img.h * s - 0.02, w: 6.33, h: 0.34, fontSize: 13, color: C.gold, bold: true, align: 'center' });
+    return y + img.h * s + 0.38;
+  }
+  const badge = (x, y, ok) => T(ok ? '✓' : '✗', { shape: pres.shapes.OVAL, x, y, w: 0.6, h: 0.6, fill: { color: ok ? C.ok : C.bad }, line: { color: 'ffffff', width: 2 }, color: 'ffffff', fontFace: 'Arial', fontSize: 22, bold: true, align: 'center', margin: 0, shadow: shadow() });
+  const hint = () => { I({ data: ICON.click, x: 1.15, y: 6.86, w: 0.34, h: 0.34 }); T('اضغط لكشف الإجابة', { x: 1.55, y: 6.86, w: 2.3, h: 0.36, fontSize: 12, color: C.gold, bold: true, align: 'left' }); };
+
+  for (const [qi, q] of L.quiz.entries()) {
+    frame('quiz', qHead(qi, q), sn('quiz'), 'التقويم');
+    let y = qText(q, 1.3);
+    if (q.ayah) y = await putAyah(q.ayah, y);
+    if (q.type === 'mcq') {
+      const g = 0.3, ow = (12.3 - g) / 2, oh = Math.min(1.45, (6.6 - y - g) / 2);
+      q.opts.forEach((o, k) => {
+        const r = Math.floor(k / 2), c = k % 2;
+        const x = 12.82 - (c + 1) * ow - c * g, yy = y + 0.1 + r * (oh + g);
+        const opt = T([{ text: LETTERS[k] + ')  ', options: { bold: true, color: C.gold, fontSize: 26 } }, { text: o, options: { fontSize: 24, color: C.ink } }],
+          { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.15, x, y: yy, w: ow, h: oh, fill: { color: 'ffffff' }, line: { color: 'cfe0d6', width: 1.5 }, margin: [0.05, 0.3, 0.05, 0.9], shadow: shadow() });
+        const ok = k === q.a;
+        const show = [badge(x + 0.18, yy + oh / 2 - 0.3, ok)];
+        if (ok) show.push(S(pres.shapes.ROUNDED_RECTANGLE, { x: x - 0.04, y: yy - 0.04, w: ow + 0.08, h: oh + 0.08, rectRadius: 0.17, fill: { type: 'none' }, line: { color: C.ok, width: 4 } }));
+        cur.m.triggers.push({ on: opt, show: [...fx(show, 'zoom'), ...(ok ? [{ n: opt, fx: 'pulse', delay: 450 }] : [])] });
+      });
+      answers.push({ q: qi, label: q.label, text: `(${LETTERS[q.a]}) ${q.opts[q.a]}${q.why ? '.  ' + q.why : ''}` });
+    } else if (q.type === 'tf') {
+      const n = q.items.length, g = 0.18, rh = Math.min(1.0, (6.65 - y - g * (n - 1)) / n);
+      q.items.forEach((it, k) => {
+        const yy = y + k * (rh + g);
+        const row = T([{ text: AR(k + 1) + ')  ', options: { bold: true, color: C.gold } }, { text: it.s, options: { color: C.ink } }],
+          { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 1.35, y: yy, w: 11.47, h: rh, fill: { color: 'ffffff' }, line: { color: 'cfe0d6', width: 1.25 }, fontSize: 20, margin: [0.04, 0.25, 0.04, 0.25], shadow: shadow() });
+        S(pres.shapes.OVAL, { x: 0.55, y: yy + rh / 2 - 0.32, w: 0.64, h: 0.64, fill: { color: 'ffffff' }, line: { color: 'b8c7bf', width: 1.5, dashType: 'dash' } });
+        cur.m.triggers.push({ on: row, show: fx([badge(0.57, yy + rh / 2 - 0.3, it.ok)], 'zoom') });
+      });
+      answers.push({ q: qi, label: q.label, lines: q.items.map((it, k) => `${AR(k + 1)}) (${it.ok ? '✓' : '✗'}) ${it.ok ? it.s : (it.fix || it.s)}`) });
+    } else if (q.type === 'slots') {
+      const n = q.slots.length, cols = n > 4 ? 3 : 2, rows = Math.ceil(n / cols), g = 0.25;
+      const sw = (12.3 - g * (cols - 1)) / cols, sh = Math.min(1.5, (6.65 - y - g * (rows - 1)) / rows);
+      q.slots.forEach((s, k) => {
+        const r = Math.floor(k / cols), c = k % cols;
+        const x = 12.82 - (c + 1) * sw - c * g, yy = y + r * (sh + g);
+        const card = T(s.label, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x, y: yy, w: sw, h: sh, fill: { color: 'ffffff' }, line: { color: BRANCH[k % BRANCH.length], width: 1.75 }, fontSize: 18, bold: true, color: BRANCH[k % BRANCH.length], valign: 'top', align: 'center', margin: [0.12, 0.1, 0.05, 0.1], shadow: shadow() });
+        const ans = T(s.a, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x: x + 0.15, y: yy + 0.55, w: sw - 0.3, h: sh - 0.7, fill: { color: 'eaf6ef' }, line: { color: C.ok, width: 1 }, fontSize: 17, color: C.dark, bold: true, align: 'center', margin: 0.04 });
+        cur.m.triggers.push({ on: card, show: fx([ans], 'zoom') });
+      });
+      answers.push({ q: qi, label: q.label, lines: q.slots.map((s) => `${s.label}: ${s.a}`) });
+    } else if (q.type === 'irab') {
+      const n = q.items.length, g = 0.2, ih = (6.65 - y - g * (n - 1)) / n;
+      for (const [k, it] of q.items.entries()) {
+        const yy = y + k * (ih + g);
+        let promptImg;
+        if (it.ayah) {
+          const { img, a } = await ayahImg(it.ayah, 34, 4.6);
+          const s = Math.min(1, (ih - 0.5) / img.h, 4.4 / img.w);
+          promptImg = I({ path: img.path, x: 12.75 - img.w * s, y: yy + 0.05, w: img.w * s, h: img.h * s, altText: a.text });
+          T(`[${a.label}]`, { x: 8.3, y: yy + 0.05 + img.h * s, w: 4.45, h: 0.32, fontSize: 12, color: C.gold, bold: true });
+        }
+        if (it.ask) T(it.ask, { x: 8.3, y: yy + ih - 0.45, w: 4.45, h: 0.42, fontSize: 15, color: C.dark, bold: true });
+        const btn = T([{ text: LETTERS[k] + ')  ', options: { bold: true, color: C.gold } }, { text: 'اضغط هنا لإظهار الإعراب', options: { color: C.muted } }],
+          { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 0.52, y: yy, w: 7.55, h: ih, fill: { color: 'ffffff' }, line: { color: 'b8c7bf', width: 1.5, dashType: 'dash' }, fontSize: 18, align: 'center' });
+        let pt = 17; while (pt > 13 && textH(it.a.replace(/\*\*/g, ''), 7.3, pt, 1.25) > ih - 0.1) pt--;
+        const ans = T(runs(it.a, { fontSize: pt, color: C.ink }, C.green), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 0.52, y: yy, w: 7.55, h: ih, fill: { color: 'eaf6ef' }, line: { color: C.ok, width: 1.5 }, margin: [0.05, 0.18, 0.05, 0.18], lineSpacingMultiple: 1.1 });
+        void promptImg;
+        cur.m.triggers.push({ on: btn, show: fx([ans], 'wipe') });
+      }
+      answers.push({ q: qi, label: q.label, lines: q.items.map((it, k) => `(${LETTERS[k]}) ${it.a}`) });
+    }
+    hint();
+  }
+
+  // ===== ٧) نموذج الإجابة =====
+  section('ans');
+  {
+    const blocks = answers.map((a) => {
+      const body = a.text ? a.text : a.lines.join('\n');
+      return { ...a, body, h: textH(body.replace(/\*\*/g, ''), 11.1, 19, 1.3) + 0.2 };
+    });
+    const pages = [];
+    let pg = [], used = 0;
+    for (const b of blocks) {
+      if (pg.length && used + b.h + 0.15 > 5.3) { pages.push(pg); pg = []; used = 0; }
+      pg.push(b); used += b.h + 0.15;
+    }
+    if (pg.length) pages.push(pg);
+    pages.forEach((pg, pi) => {
+      frame('answers', `نموذج الإجابة${pages.length > 1 ? ` (${AR(pi + 1)} من ${AR(pages.length)})` : ''}`, sn('ans'), 'للمعلم');
+      let y = 1.35;
+      const sc = Math.min(1, 5.3 / pg.reduce((s, b) => s + b.h + 0.15, 0));
+      pg.forEach((b) => {
+        const h = b.h * sc;
+        const num = T(AR(b.q + 1), { shape: pres.shapes.OVAL, x: 12.25, y: y + 0.05, w: 0.55, h: 0.55, fill: { color: C.gold }, line: { color: 'ffffff', width: 1 }, color: 'ffffff', fontSize: 17, bold: true, align: 'center', margin: 0 });
+        const box = T(runs(b.body, { fontSize: Math.round(19 * Math.max(0.85, sc)), color: C.ink }, C.green), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x: 0.52, y, w: 11.55, h, fill: { color: 'ffffff' }, line: { color: 'dfe7e2', width: 1 }, valign: 'top', margin: [0.08, 0.2, 0.06, 0.2], lineSpacingMultiple: 1.1, shadow: shadow() });
+        step([...fx([num], 'zoom'), ...fx([box], 'fade', 150)]);
+        y += h + 0.15;
+      });
+    });
+  }
+
+  // ===== ٨) الختام =====
+  newSlide('closing', 'dark');
+  const cs1 = spinStar(5.17, 0.35, 3.0, 55, 2);
+  const cs2 = spinStar(-1.2, 4.6, 4.4, 80, 2);
+  const cs3 = spinStar(10.4, 4.4, 4.0, 80, 2);
+  const c1 = T('بارك الله فيكم', { x: 1.5, y: 2.2, w: 10.33, h: 1.3, fontFace: HEAD, fontSize: 66, color: C.cream, bold: true, align: 'center' });
+  const c2 = T(L.doneText || `انتهى ${LBL}: ${L.title}`, { x: 1.5, y: 3.55, w: 10.33, h: 0.6, fontSize: 24, color: C.goldL, align: 'center' });
+  const c3 = L.next ? T(`الدرس القادم: ${L.next}`, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.25, x: 4.4, y: 4.6, w: 4.53, h: 0.65, fill: { color: C.dark, transparency: 20 }, line: { color: C.goldL, width: 1.25 }, color: C.cream, fontSize: 18, align: 'center' }) : null;
+  step([...fx([c1], 'zoom'), ...fx([c2, c3].filter(Boolean), 'up', 400, 250), ...fx([cs1, cs2, cs3], 'spin')], { auto: true });
+  footer(true);
+
+  navLinks.forEach(({ m, n, key }) => { m.links[n] = sectionSlide[key]; });
+  // روابط الفهرس
+  agendaItems.forEach((a) => { for (const n of [a.card, a.ic, a.ring]) agendaManifest.links[n] = sectionSlide[a.key]; });
+
+  await assets.close();
+  fs.mkdirSync(outDir, { recursive: true });
+  const base = path.join(outDir, `${String(L.no).padStart(2, '0')} - ${L.title}.pptx`);
+  const raw = base.replace(/\.pptx$/, '.raw.pptx');
+  await pres.writeFile({ fileName: raw });
+  const mf = raw + '.json';
+  fs.writeFileSync(mf, JSON.stringify(manifest));
+  execFileSync('python3', ['-I', path.join(__dirname, 'animate.py'), raw, mf, base], { stdio: 'inherit' });
+  fs.unlinkSync(raw); fs.unlinkSync(mf);
+  console.log('built', base, manifest.length, 'slides');
+}
+
+build(process.argv[2], process.argv[3] || path.join(__dirname, '..', '..', 'التحفة-السنية', 'عروض')).catch((e) => { console.error(e); process.exit(1); });

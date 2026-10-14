@@ -264,3 +264,4 @@ footer.foot { text-align: center; color: var(--muted); font-size: 15px; padding:
   .hadith, .verse { font-size: 17pt; }
   a { color: inherit; text-decoration: none; }
 }
+.toc a small { font-weight: 400; color: var(--muted); margin-right: auto; font-size: .8em; }
