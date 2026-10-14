@@ -12,5 +12,5 @@
 - الخطوط في `التحفة-السنية/خطوط/` (ثبّتها مرة على جهاز العرض).
 - ٢٩ درسًا + التقويم الشامل (`30 - التقويم الشامل.pptx`)، والفهرس `التحفة-السنية/index.html` يربطها كلها.
 - البناء: محتوى كل درس في `tools/deck/lessons/NN.js`، ثم `cd tools/deck && npm install && node build.js lessons/NN.js`، والتحقق: `node check.js NN` و`node audit.js NN`.
-- طريقة العمل المعتمدة محفوظة كمهارة في `.claude/skills/talal-nahw-decks/SKILL.md`.
+- طريقة العمل المعتمدة محفوظة كمهارة في `.claude/skills/nahw-decks/SKILL.md`.
   الآيات تُكتب بالمرجع (سورة:آية) ويُسحب نصها من حزمة `quran-json` وتُرسم بخط مصحف المدينة (KFGQPC).

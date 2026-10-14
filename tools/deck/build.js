@@ -89,7 +89,7 @@ async function build(lessonFile, outDir) {
 
   const pres = new pptxgen();
   pres.layout = 'LAYOUT_WIDE';
-  pres.author = 'أ. طلال سعود المهلهل';
+  pres.author = 'قسم التربية الإسلامية';
   pres.title = `الدرس ${L.no}: ${L.title}`;
   pres.theme = { headFontFace: HEAD, bodyFontFace: BODY };
 
@@ -166,7 +166,7 @@ async function build(lessonFile, outDir) {
   const tt = T(L.title, { x: 0.8, y: 2.05, w: 8.2, h: 1.7, fontFace: HEAD, fontSize: 64, color: C.cream, bold: true });
   const bk = T('التحفة السنية بشرح المقدمة الآجرومية', { x: 1.0, y: 3.8, w: 8.0, h: 0.6, fontFace: 'Amiri', fontSize: 26, color: 'ffffff' });
   const au = T('لمحمد محيي الدين عبد الحميد', { x: 1.0, y: 4.35, w: 8.0, h: 0.45, fontSize: 16, color: 'cfe3d8' });
-  const te = T('إعداد: أ. طلال سعود المهلهل — قسم التربية الإسلامية', { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.25, x: 3.6, y: 5.55, w: 5.4, h: 0.6, fill: { color: C.dark, transparency: 20 }, line: { color: C.goldL, width: 1.25 }, color: C.cream, fontSize: 16, align: 'center' });
+  const te = T('قسم التربية الإسلامية', { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.25, x: 3.6, y: 5.55, w: 5.4, h: 0.6, fill: { color: C.dark, transparency: 20 }, line: { color: C.goldL, width: 1.25 }, color: C.cream, fontSize: 16, align: 'center' });
   step([...fx([st], 'zoom'), ...fx([lb, tt], 'up', 300, 250), ...fx([bk, au, te], 'fade', 900, 200), ...fx([sp1, sp2, sp3], 'spin')], { auto: true });
 
   // ===== ٢) الفهرس =====
