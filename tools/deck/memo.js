@@ -49,7 +49,7 @@ function sectionList(P) {
 const SEC = { matn: ['اقرأ المتن', ''], sum: ['افهم', 'خلاصة الدرس'], ex: ['تأمّل الشواهد', ''], map: ['تذكّر', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أجب عن الأسئلة الآتية'] };
 
 // ======================= HTML → PDF =======================
-function html(P, solved) {
+function htmlBody(P, solved) {
   const out = [];
   const sec = (n, key, body, cls = '') => {
     const [t, sub] = SEC[key];
@@ -92,8 +92,10 @@ function html(P, solved) {
     if (key === 'quiz') sec(n, key, `<div class="quiz">${P.quiz.map((q, k) => quizHtml(q, k, solved)).join('')}</div>`);
   });
   out.push('<div class="foot">نسأل اللهَ أن يجعله خالصًا لوجهه الكريم</div>');
-  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>${FONTS}${CSS}</style></head><body>${out.join('')}</body></html>`;
+  return out.join('');
 }
+const htmlPage = (b, css = '') => `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>${FONTS}${CSS}${css}</style></head><body>${b}</body></html>`;
+const html = (P, solved) => htmlPage(htmlBody(P, solved));
 
 function quizHtml(q, k, solved) {
   const ay = (spec) => { const a = ayah(spec.ref, spec.words); return `<div class="qa"><span class="q">﴿${a.text}﴾</span><span class="ref">[${a.label}]</span></div>`; };
@@ -257,7 +259,7 @@ const box = (children, o = {}) => table([new D.TableRow({ cantSplit: o.cantSplit
 const gap = (h = 120) => Pp([], { after: 0, line: h });
 const split = (n, cols) => { const w = Math.floor(W / cols); return Array(cols).fill(w).map((v, i) => (i === cols - 1 ? W - w * (cols - 1) : v)); };
 
-async function docx(P, solved, img) {
+function docxBody(P, solved, img) {
   const body = [];
   const ansO = { color: ANS, bold: true };
   // الغلاف
@@ -411,24 +413,28 @@ async function docx(P, solved, img) {
   });
   body.push(Pp([R('نسأل اللهَ أن يجعله خالصًا لوجهه الكريم', { font: FN.amiri, bold: true, size: 12, color: '#a8741a' })], { center: true, before: 400 }));
 
+  return body;
+}
+
+const FOOTER = () => new D.Footer({ children: [new D.Paragraph({ alignment: D.AlignmentType.CENTER, children: [
+  new D.TextRun({ children: [D.PageNumber.CURRENT], size: 16, color: '888888' }), new D.TextRun({ text: ' / ', size: 16, color: '888888' }), new D.TextRun({ children: [D.PageNumber.TOTAL_PAGES], size: 16, color: '888888' })] })] });
+function makeDoc(bodies, title, extra = {}) {
   const fdir = path.join(__dirname, 'fonts');
-  const doc = new D.Document({
-    creator: 'قسم التربية الإسلامية', title: `${P.label}: ${P.title}`, description: 'مذكرة الطالب — التحفة السنية',
+  return D.Packer.toBuffer(new D.Document({
+    creator: 'قسم التربية الإسلامية', title, description: 'مذكرة الطالب — التحفة السنية', ...extra,
     fonts: [
       { name: 'Tajawal', data: fs.readFileSync(path.join(fdir, 'Tajawal-Regular.ttf')), characterSet: D.CharacterSet.ARABIC },
       { name: 'Amiri', data: fs.readFileSync(path.join(fdir, 'Amiri-Regular.ttf')), characterSet: D.CharacterSet.ARABIC },
       { name: 'Aref Ruqaa', data: fs.readFileSync(path.join(fdir, 'ArefRuqaa-Regular.ttf')), characterSet: D.CharacterSet.ARABIC },
     ],
     styles: { default: { document: { run: { font: { ascii: FN.body, hAnsi: FN.body, cs: FN.body }, size: 22, sizeComplexScript: 22, rightToLeft: true }, paragraph: { bidirectional: true } } } },
-    sections: [{
-      properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 760, bottom: 820, left: 850, right: 850 } } },
-      footers: { default: new D.Footer({ children: [new D.Paragraph({ alignment: D.AlignmentType.CENTER, children: [
-        new D.TextRun({ children: [D.PageNumber.CURRENT], size: 16, color: '888888' }), new D.TextRun({ text: ' / ', size: 16, color: '888888' }), new D.TextRun({ children: [D.PageNumber.TOTAL_PAGES], size: 16, color: '888888' })] })] }) },
-      children: body,
-    }],
-  });
-  return D.Packer.toBuffer(doc);
+    sections: bodies.map((children) => ({
+      properties: { type: D.SectionType.NEXT_PAGE, page: { size: { width: 11906, height: 16838 }, margin: { top: 760, bottom: 820, left: 850, right: 850 } } },
+      footers: { default: FOOTER() }, children,
+    })),
+  }));
 }
+const docx = (P, solved, img) => makeDoc([docxBody(P, solved, img)], `${P.label}: ${P.title}`);
 
 // صور الآيات لملف Word (خط حفص غير مثبت عادةً عند الطالب)
 async function ayahImages(browser, P) {
@@ -451,12 +457,89 @@ async function ayahImages(browser, P) {
   return out;
 }
 
+// ======================= الكتاب المجمّع للطباعة =======================
+const KIND_NAME = (solved) => (solved ? 'محلولة' : 'غير محلولة');
+const BOOK_CSS = `
+.bc{height:268mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#eef7f2;border:1.5px solid #bfe0cf;border-radius:6mm;break-after:page;position:relative;overflow:hidden}
+.bc::before,.bc::after{content:'';position:absolute;border-radius:50%;border:9mm solid rgba(233,180,76,.22);width:70mm;height:70mm}
+.bc::before{left:-25mm;bottom:-25mm}.bc::after{right:-25mm;top:-25mm}
+.bc .k{font-size:13pt;font-weight:700;color:#3d7a5e}
+.bc h1{font-family:Ruqaa;font-weight:400;font-size:46pt;color:#0a5a3e;line-height:1.5;margin:4mm 0}
+.bc h2{font-family:Amiri;font-size:20pt;color:#053524}
+.bc .tag{margin-top:6mm;display:inline-block;border-radius:10mm;padding:1mm 7mm;font-weight:800;font-size:13pt;color:#fff;background:#0a6e4b}
+.bc .tag.s{background:${ANS}}
+.bc .n{margin-top:5mm;font-size:12pt;color:#24453a}
+.bc .d{position:absolute;bottom:18mm;font-family:Amiri;font-weight:700;font-size:15pt;color:#a8741a}
+.toc{break-after:page}
+.toc h2{font-family:Ruqaa;font-weight:400;font-size:24pt;color:#0a5a3e;text-align:center;margin-bottom:3mm}
+.toc table{width:100%;border-collapse:collapse;font-size:10.5pt}
+.toc th{background:#0a6e4b;color:#fff;padding:1.2mm 2mm;text-align:right}
+.toc td{padding:1mm 2mm;border-bottom:1px solid #e2e8e5;line-height:1.45}
+.toc tr:nth-child(even) td{background:#f6faf8}
+.toc td:first-child,.toc th:first-child{width:16mm;text-align:center;font-weight:800;color:#0a6e4b}
+.toc td:last-child,.toc th:last-child{width:18mm;text-align:center;font-weight:800}
+.toc td.p{color:#5f6f66;font-size:9.5pt;width:38mm}
+.lesson{break-before:page}
+`;
+const pagesOf = (f) => Number(require('child_process').execFileSync('pdfinfo', [f]).toString().match(/Pages:\s+(\d+)/)[1]);
+
+async function buildBook(browser, book, dirs) {
+  const title = 'مذكرات الطالب';
+  for (const solved of [false, true]) {
+    // أرقام الصفحات من ملفات الدروس المنفردة (كل درس يبدأ بصفحة جديدة فالعدد نفسه)
+    let pg = 3;
+    const rows = book.map(({ P, base }) => {
+      const n = pagesOf(path.join(ROOT, dirs['pdf' + +solved], `${base}${solved ? ' (محلولة)' : ''}.pdf`));
+      const r = { P, page: pg }; pg += n; return r;
+    });
+    const total = pg - 1;
+    const cover = `<div class="bc"><div class="k">التحفة السنية بشرح المقدمة الآجرومية</div><h1>${title}</h1>
+      <h2>${AR(book.length - 1)} درسًا في النحو والتقويم الشامل</h2><span class="tag${solved ? ' s' : ''}">نسخة ${KIND_NAME(solved)}</span>
+      <div class="n">الاسم: ........................................  الصف: ....................</div>
+      <div class="d">نسأل اللهَ أن يجعله خالصًا لوجهه الكريم</div></div>`;
+    const toc = `<div class="toc"><h2>فهرس الدروس</h2><table><thead><tr><th>الدرس</th><th>العنوان</th><th>الباب</th><th>الصفحة</th></tr></thead><tbody>${rows.map(({ P, page }) =>
+      `<tr><td>${P.comprehensive ? '★' : AR(P.no)}</td><td>${esc(P.title)}</td><td class="p">${esc(P.part)}</td><td>${AR(page)}</td></tr>`).join('')}</tbody></table></div>`;
+    const lessons = book.map(({ P }) => `<div class="lesson">${htmlBody(P, solved)}</div>`).join('');
+    const page = await browser.newPage();
+    await page.setContent(htmlPage(cover + toc + lessons, BOOK_CSS), { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    const out = path.join(ROOT, `${title} - التحفة السنية (${KIND_NAME(solved)}).pdf`);
+    await page.pdf({ path: out, format: 'A4', preferCSSPageSize: true, printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>',
+      footerTemplate: '<div style="width:100%;font-size:8px;color:#888;text-align:center;font-family:sans-serif"><span class="pageNumber"></span></div>' });
+    await page.close();
+    console.log('📕', path.basename(out), pagesOf(out), 'صفحة (المتوقع', total + ')');
+
+    // Word: غلاف + فهرس بأرقام صفحات حقلية (تُحدَّث عند الفتح) + الدروس كل درس في قسم مستقل
+    const bm = (P) => `lesson${P.no}`;
+    const coverW = [gap(1800), Pp([R('التحفة السنية بشرح المقدمة الآجرومية', { size: 14, bold: true, color: '#3d7a5e' })], { center: true }),
+      Pp([R(title, { font: FN.ruqaa, size: 44, color: '#0a5a3e' })], { center: true, before: 200, after: 200, line: 360 }),
+      Pp([R(`${AR(book.length - 1)} درسًا في النحو والتقويم الشامل`, { font: FN.amiri, bold: true, size: 20, color: '#053524' })], { center: true, after: 300 }),
+      Pp([R(`  نسخة ${KIND_NAME(solved)}  `, { bold: true, size: 14, color: '#ffffff', bg: solved ? ANS : '#0a6e4b' })], { center: true, after: 600 }),
+      Pp([R('الاسم: ........................................  الصف: ....................', { size: 12, color: '#24453a' })], { center: true, after: 2400 }),
+      Pp([R('نسأل اللهَ أن يجعله خالصًا لوجهه الكريم', { font: FN.amiri, bold: true, size: 15, color: '#a8741a' })], { center: true })];
+    const ws = [1100, 5300, 2600, 1200], bd = B('#e2e8e5', 6);
+    const tocW = [Pp([R('فهرس الدروس', { font: FN.ruqaa, size: 24, color: '#0a5a3e' })], { center: true, after: 160, line: 360 }),
+      table([new D.TableRow({ tableHeader: true, children: ['الدرس', 'العنوان', 'الباب', 'الصفحة'].map((h, j) => cell([Pp([R(h, { bold: true, color: '#ffffff' })], { after: 0, center: j !== 1 })], { w: ws[j], bg: '#0a6e4b', mt: 40, mb: 40 })) }),
+        ...book.map(({ P }, i) => new D.TableRow({ cantSplit: true, children: [
+          cell([Pp([R(P.comprehensive ? '★' : AR(P.no), { bold: true, color: '#0a6e4b' })], { center: true, after: 0 })], { w: ws[0], bg: i % 2 ? '#f6faf8' : undefined, mt: 30, mb: 30 }),
+          cell([Pp([R(P.title, { size: 11 })], { after: 0 })], { w: ws[1], bg: i % 2 ? '#f6faf8' : undefined, mt: 30, mb: 30 }),
+          cell([Pp([R(P.part, { size: 9.5, color: '#5f6f66' })], { after: 0 })], { w: ws[2], bg: i % 2 ? '#f6faf8' : undefined, mt: 30, mb: 30 }),
+          cell([new D.Paragraph({ bidirectional: true, alignment: D.AlignmentType.CENTER, children: [new D.PageReference(bm(P), { hyperlink: true })] })], { w: ws[3], bg: i % 2 ? '#f6faf8' : undefined, mt: 30, mb: 30 }),
+        ] }))], ws, { borders: { ...NOBORDERS, insideHorizontal: bd, bottom: bd } })];
+    const bodies = [coverW, tocW, ...book.map(({ P, img }) => [new D.Paragraph({ children: [new D.Bookmark({ id: bm(P), children: [new D.TextRun({ text: '\u200f', size: 2 })] })], spacing: { after: 0, line: 20, lineRule: D.LineRuleType.EXACT } }), ...docxBody(P, solved, img)])];
+    const outW = path.join(ROOT, `${title} - التحفة السنية (${KIND_NAME(solved)}).docx`);
+    fs.writeFileSync(outW, await makeDoc(bodies, `${title} — التحفة السنية (${KIND_NAME(solved)})`, { features: { updateFields: true } }));
+    console.log('📘', path.basename(outW));
+  }
+}
+
 (async () => {
   const nums = process.argv.slice(2).map(Number);
   const all = fs.readdirSync(path.join(__dirname, 'lessons')).map((f) => parseInt(f)).filter((n) => !isNaN(n)).sort((a, b) => a - b);
   const dirs = { pdf0: 'PDF/غير محلولة', pdf1: 'PDF/محلولة', doc0: 'Word/غير محلولة', doc1: 'Word/محلولة' };
   Object.values(dirs).forEach((d) => fs.mkdirSync(path.join(ROOT, d), { recursive: true }));
   const browser = await chromium.launch();
+  const book = [];
   for (const n of nums.length ? nums : all) {
     const L = require(`./lessons/${pad(n)}.js`), P = plan(L);
     const base = `${pad(n)} - ${L.title}`;
@@ -470,7 +553,9 @@ async function ayahImages(browser, P) {
     }
     const img = await ayahImages(browser, P);
     for (const solved of [false, true]) fs.writeFileSync(path.join(ROOT, dirs['doc' + +solved], `${base}${solved ? ' (محلولة)' : ''}.docx`), await docx(P, solved, img));
+    book.push({ P, img, base });
     console.log('✓', base);
   }
+  if (!nums.length) await buildBook(browser, book, dirs);
   await browser.close();
 })();
