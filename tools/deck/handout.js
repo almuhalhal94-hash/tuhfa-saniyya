@@ -318,7 +318,9 @@ ${t.cover(L)}${content(L, style)}
 <div class="foot">نسأل اللهَ أن يجعله خالصًا لوجهه الكريم</div></body></html>`;
 }
 
-(async () => {
+module.exports = { AR, esc, md, ayah, FONTS, BRANCH, LETTERS };
+
+if (require.main === module) (async () => {
   const [no, which = 'all'] = process.argv.slice(2);
   const L = require(path.join(__dirname, 'lessons', String(no).padStart(2, '0') + '.js'));
   const outDir = path.resolve(__dirname, '../../التحفة-السنية/مذكرات/نماذج');
