@@ -10,8 +10,8 @@ const { AR, esc, md, ayah, FONTS, BRANCH, LETTERS } = require('./handout');
 const BOOKS = {
   tuhfa: { name: 'التحفة السنية بشرح المقدمة الآجرومية', short: 'التحفة السنية', dir: 'التحفة-السنية', lessons: 'lessons', subject: 'في النحو', unit: 'درسًا',
     sec: {} },
-  rahbiyya: { name: 'متن الرحبية في علم الفرائض', short: 'الرحبية', dir: 'الرحبية', lessons: 'rahbiyya', subject: 'في علم الفرائض', unit: 'درسًا',
-    sec: { matn: ['اقرأ المنظومة', ''], sum: ['افهم', 'الشرح وأقوال المذاهب الأربعة'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'تطبيقات على الدرس'] } },
+  rahbiyya: { name: 'متن الرحبية في علم الفرائض', short: 'الرحبية', dir: 'الرحبية', lessons: 'rahbiyya', subject: 'في علم الفرائض', unit: 'درسًا', mapFirst: true,
+    sec: { matn: ['اقرأ المنظومة', ''], sum: ['افهم', 'الشرح وأقوال المذاهب الأربعة'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'مدخل الدرس في نظرة واحدة'], quiz: ['طبّق', 'تطبيقات على الدرس'] } },
 };
 const MADHAB = { 'الحنفية': '#1f6f8b', 'المالكية': '#a8741a', 'الشافعية': '#0a6e4b', 'الحنابلة': '#8a3b5c' };
 const bookArg = process.argv.indexOf('--book');
@@ -49,11 +49,12 @@ const wideSlots = (q) => q.slots.some((x) => x.label.length + x.a.length > 34);
 const notesOf = (s) => (s.note ? [].concat(s.note) : []);
 function sectionList(P) {
   const list = [];
+  if (BKC.mapFirst && P.map) list.push('map');
   if (P.matn.length || P.nazm) list.push('matn');
   if (P.sections.length) list.push('sum');
   if (P.examples.length) list.push('ex');
   if (P.masail.length) list.push('masail');
-  if (P.map) list.push('map');
+  if (P.map && !BKC.mapFirst) list.push('map');
   list.push('quiz');
   return list;
 }
