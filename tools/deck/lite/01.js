@@ -108,3 +108,19 @@ module.exports.mid = {
       a: '**الواو:** حرف قسم وجرّ مبني على الفتح لا محلّ له من الإعراب. **الضحى:** مُقسَم به مجرور وعلامة جرّه الكسرة المقدّرة على الألف للتعذّر.' },
   ],
 };
+
+// المذكرة المعتمدة (النموذج المتوسط) بصيغة الأقسام العامة التي يقرؤها memo.js لكل الدروس
+const M = module.exports.mid;
+module.exports.memo = {
+  goals: M.goals,
+  sections: [
+    { title: 'أولًا: تعريف الكلام', def: '**الكلام:** هو اللفظ المركّب المفيد بالوضع', oneColor: true, cols: 4,
+      cards: M.kalam.parts.map((p) => ({ h: p.h, p: p.p })), checks: M.kalam.check },
+    { title: 'ثانيًا: أقسام الكلمة ثلاثة', cols: 3, cards: M.kinds },
+    { title: 'ثالثًا: كيف أعرف نوع الكلمة؟ بالعلامات', groups: M.signs, note: module.exports.notes },
+    { title: 'فائدة: أنواع التنوين', cols: 4, oneColor: true, colorBase: 4,
+      cards: M.extra.cards.map((c) => ({ h: c[0], p: c[1], ex: c[2] })) },
+  ],
+  examples: M.examples,
+  quiz: M.quiz,
+};
