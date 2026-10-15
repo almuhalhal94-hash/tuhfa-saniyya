@@ -1,5 +1,5 @@
 // المذكرة الميسّرة (A4): خلاصة الدرس للطالب بلا تكثيف، من بيانات العرض + ملف lite/NN.js
-// الاستخدام: node handout-lite.js <رقم الدرس>
+// الاستخدام: node handout-lite.js <رقم الدرس> [mid]  (mid = النموذج المتوسط)
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -7,7 +7,7 @@ const { AR, esc, md, ayah, FONTS, BRANCH, LETTERS } = require('./handout');
 
 const KIND = (t) => (/^فعل/.test(t) ? 'v' : /^حرف/.test(t) ? 'h' : 'n');
 
-function body(L, S) {
+function body(L, S, mid) {
   const sec = (n, t, sub, html, cls = '') =>
     `<section class="sec ${cls}"><h2><span class="num">${n}</span><span class="t">${t}</span>${sub ? `<small>${sub}</small>` : ''}</h2>${html}</section>`;
   const out = [];
@@ -30,7 +30,9 @@ function body(L, S) {
     `<div class="sg s${['n', 'v', 'h'][i]}"><div class="sgh">${esc(g.h)}<span>${g.n}</span></div><ul>${g.items.map((it) =>
       `<li><b>${esc(it[0])}</b><span>${esc(it[1])}</span></li>`).join('')}</ul></div>`).join('')}</div>`;
   u += `<div class="alert keep"><b class="tag">انتبه</b><ul>${S.notes.map((n) => `<li>${md(n)}</li>`).join('')}</ul></div>`;
-  u += `<div class="extra keep"><b>${esc(S.extra.h)}:</b>${S.extra.items.map((x) => `<span><i>${esc(x[0])}</i> ${esc(x[1])}</span>`).join('')}</div>`;
+  u += S.extra.cards
+    ? `<h3>${esc(S.extra.h)}</h3><div class="tan keep">${S.extra.cards.map((x) => `<div><b>${esc(x[0])}</b><small>${esc(x[1])}</small><span>${esc(x[2])}</span></div>`).join('')}</div>`
+    : `<div class="extra keep"><b>${esc(S.extra.h)}:</b>${S.extra.items.map((x) => `<span><i>${esc(x[0])}</i> ${esc(x[1])}</span>`).join('')}</div>`;
   out.push(sec('٢', 'افهم', 'خلاصة الدرس', u));
 
   // تأمّل الشواهد: الآية ثم نوع كل كلمة وعلامتها
@@ -40,13 +42,14 @@ function body(L, S) {
     else if (e.hadith) head = `<span class="hd">قال ﷺ: «${esc(e.hadith)}»</span><span class="ref">${esc(e.src)}</span>`;
     else head = `<span class="hd">${esc(e.poem.join(' ... '))}</span><span class="ref">${esc(e.poet)}</span>`;
     return `<div class="ex">${head}<div class="words">${e.rows.map((r) =>
-      `<span class="w w${KIND(r[1])}"><b>${esc(r[0])}</b><small>${esc(r[1])}</small></span>`).join('')}</div></div>`;
+      `<span class="w w${KIND(r[1])}"><b>${esc(r[0])}</b><small>${esc(r[1])}</small></span>`).join('')}</div>${mid
+      ? `<div class="irb">${e.rows.map((r) => `<p><b>${esc(r[0])}:</b> ${esc(r[2])}</p>`).join('')}</div>` : ''}</div>`;
   }).join('');
-  out.push(sec('٣', 'تأمّل الشواهد', '<span class="lg"><i class="wn"></i>اسم <i class="wv"></i>فعل <i class="wh"></i>حرف</span>', `<div class="exs">${ex}</div>`));
+  out.push(sec('٣', 'تأمّل الشواهد', '<span class="lg"><i class="wn"></i>اسم <i class="wv"></i>فعل <i class="wh"></i>حرف</span>', `<div class="exs${mid ? ' one' : ''}">${ex}</div>`));
 
   // الخريطة
   const map = `<div class="map"><div class="root">${esc(L.map.t)}</div><div class="br">${L.map.c.map((b, i) =>
-    `<div class="b" style="--c:${BRANCH[i % BRANCH.length]}"><b>${esc(b.t)}</b>${b.c.map((l) => `<span>${esc(l.t)}</span>`).join('')}</div>`).join('')}</div></div>`;
+    `<div class="b" style="--c:${BRANCH[i % BRANCH.length]}"><b>${esc(b.t)}</b>${b.c.map((l) => `<span>${esc(l.t)}${mid ? `<small>${esc(l.d)}</small>` : ''}</span>`).join('')}</div>`).join('')}</div></div>`;
   out.push(sec('٤', 'تذكّر', 'الدرس في نظرة واحدة', map, 'keep'));
 
   // طبّق
@@ -60,6 +63,9 @@ function body(L, S) {
     } else if (q.type === 'tf') {
       b += `<ul class="tf">${q.items.map((it) => `<li><span>(&emsp;&ensp;)</span>${esc(it.s)}</li>`).join('')}</ul>`;
       ans.push(q.items.map((it) => (it.ok ? '✓' : `✗ ${esc(it.fix)}`)).join('<br>'));
+    } else if (q.type === 'irab') {
+      b += `<div class="lines"><span></span><span></span><span></span></div>`;
+      ans.push(md(q.a));
     } else if (q.type === 'sort') {
       b += `<table class="sort"><thead><tr><th>الكلمة</th><th>اسم</th><th>فعل</th><th>حرف</th><th>العلامة</th></tr></thead><tbody>${q.words.map((w) =>
         `<tr><td class="sw">${esc(w[0])}</td><td></td><td></td><td></td><td class="l"></td></tr>`).join('')}</tbody></table>`;
@@ -154,6 +160,14 @@ table.sort{width:calc(100% - 9mm);margin-right:9mm;border-collapse:collapse;font
 .sort th{background:#e7f3ee;color:#053524;padding:1mm}.sort td{border:1px solid #cfe3d8;height:8mm;text-align:center}
 .sort th:nth-child(n+2):nth-child(-n+4),.sort td:nth-child(n+2):nth-child(-n+4){width:14mm}
 .sort td.sw{font-family:Amiri;font-weight:700;font-size:13pt;width:26mm}
+.tan{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm}
+.tan div{border:1.3px solid #d9d2ea;background:#f6f3fb;border-radius:3mm;padding:2mm 2.5mm;display:flex;flex-direction:column;line-height:1.45}
+.tan b{color:#5b4a8b}.tan small{font-size:9pt;color:#40514a}.tan span{font-family:Amiri;font-weight:700;font-size:12pt;margin-top:auto}
+.exs.one{grid-template-columns:1fr}
+.irb{width:100%;text-align:right;margin-top:2mm;border-top:1px dashed #dde5e1;padding-top:1.5mm;font-size:9.6pt;line-height:1.6;columns:2;column-gap:6mm;column-rule:1px solid #eef1ef}
+.irb p{break-inside:avoid}.irb b{font-family:Amiri;font-size:11pt;color:#053524}
+.map .b span small{display:block;font-size:8pt;color:#5f6f66;line-height:1.3}
+.lines{padding-right:9mm}.lines span{display:block;border-bottom:1px dashed #9aa;height:8mm}
 .key{break-inside:avoid;margin-top:6mm;border-top:2px dashed #b9c4bd;padding-top:4mm;position:relative}
 .key::before{content:"✂ قصّ هنا";position:absolute;top:-3.2mm;left:6mm;background:#fff;padding:0 2mm;font-size:8.5pt;color:#8a958f}
 .key ol{list-style:arabic-indic;font-size:10.5pt}
@@ -165,15 +179,17 @@ table.sort{width:calc(100% - 9mm);margin-right:9mm;border-collapse:collapse;font
 (async () => {
   const no = String(process.argv[2] || 1).padStart(2, '0');
   const L = require(path.join(__dirname, 'lessons', no + '.js'));
-  const S = require(path.join(__dirname, 'lite', no + '.js'));
-  const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>${FONTS}${CSS}</style></head><body>${body(L, S)}</body></html>`;
+  const mid = process.argv[3] === 'mid';
+  const base = require(path.join(__dirname, 'lite', no + '.js'));
+  const S = mid ? { ...base, ...base.mid } : base;
+  const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>${FONTS}${CSS}</style></head><body>${body(L, S, mid)}</body></html>`;
   const outDir = path.resolve(__dirname, '../../التحفة-السنية/مذكرات/نماذج');
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await page.setContent(html, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
-  const file = path.join(outDir, `النموذج الميسّر - الدرس ${AR(L.no)}.pdf`);
+  const file = path.join(outDir, `${mid ? 'النموذج المتوسط' : 'النموذج الميسّر'} - الدرس ${AR(L.no)}.pdf`);
   await page.pdf({ path: file, format: 'A4', preferCSSPageSize: true, printBackground: true, displayHeaderFooter: true,
     headerTemplate: '<span></span>',
     footerTemplate: '<div style="width:100%;font-size:8px;color:#888;text-align:center;font-family:sans-serif"><span class="pageNumber"></span> / <span class="totalPages"></span></div>' });
