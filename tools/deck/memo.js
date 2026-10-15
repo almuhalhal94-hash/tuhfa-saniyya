@@ -610,7 +610,7 @@ async function buildBook(browser, book, dirs) {
   const book = [];
   for (const n of nums.length ? nums : all) {
     const L = require(`./${BKC.lessons}/${pad(n)}.js`), P = plan(L);
-    const base = `${pad(n)} - ${L.title}`;
+    const base = `${pad(n)} - ${L.title.replace(/\s*:\s*/g, ' - ')}`;
     for (const solved of [false, true]) {
       const page = await browser.newPage();
       await page.setContent(html(P, solved), { waitUntil: 'load' });

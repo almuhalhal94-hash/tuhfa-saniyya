@@ -1,11 +1,25 @@
-// يولّد فهرس التحفة-السنية/index.html من ملفات الدروس، ويربط كل درس بعرضه
+// يولّد فهرس الكتاب (index.html) من ملفات الدروس، ويربط كل درس بعرضه ومذكرته
+// الاستخدام: node gen-index.js [rahbiyya]
 const fs = require('fs');
 const path = require('path');
 const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
-const root = path.join(__dirname, '..', '..', 'التحفة-السنية');
-const files = fs.readdirSync(path.join(__dirname, 'lessons')).filter((f) => /^\d+\.js$/.test(f)).sort();
-const lessons = files.map((f) => require(path.join(__dirname, 'lessons', f)));
-const deck = (L) => `عروض/${String(L.no).padStart(2, '0')} - ${L.title}.pptx`;
+const BOOKS = {
+  tuhfa: { dir: 'التحفة-السنية', lessons: 'lessons', name: 'التحفة السنية بشرح المقدمة الآجرومية', short: 'التحفة السنية', badge: 'النحو', css: 'assets/style.css',
+    sub: 'عروض تفاعلية لكل درس: نص المتن، والملخص والشواهد المعربة، والخريطة الذهنية، والتقويم، ونموذج الإجابة — مبنية على شرح محمد محيي الدين عبد الحميد',
+    note: 'ثبّت الخطوط من مجلد <b>خطوط</b> مرة واحدة على جهاز العرض. وللدرس الأول صفحة ويب أيضًا: <a href="lessons/01-al-kalam.html">الكلام وأقسامه</a>.',
+    src: 'المصدر: التحفة السنية بشرح المقدمة الآجرومية — محمد محيي الدين عبد الحميد' },
+  rahbiyya: { dir: 'الرحبية', lessons: 'rahbiyya', name: 'متن الرحبية في علم الفرائض', short: 'الرحبية', badge: 'الفرائض', css: '../التحفة-السنية/assets/style.css',
+    sub: 'عروض تفاعلية لكل درس: التشجير، ونص المنظومة، والشرح والأدلة مع أقوال المذاهب الأربعة، وأمثلة محلولة وتطبيقات، والحل النموذجي',
+    note: 'ثبّت الخطوط من مجلد <b>التحفة-السنية/خطوط</b> مرة واحدة على جهاز العرض.',
+    src: 'المتن: بغية الباحث عن جمل الموارث — للإمام محمد بن علي الرحبي (ت ٥٧٧هـ)' },
+};
+const BK = BOOKS[process.argv[2] || 'tuhfa'];
+const root = path.join(__dirname, '..', '..', BK.dir);
+const files = fs.readdirSync(path.join(__dirname, BK.lessons)).filter((f) => /^\d+\.js$/.test(f)).sort();
+const lessons = files.map((f) => require(path.join(__dirname, BK.lessons, f)));
+const fname = (L) => `${String(L.no).padStart(2, '0')} - ${L.title.replace(/\s*:\s*/g, ' - ')}`;
+const deck = (L) => `عروض/${fname(L)}.pptx`;
+const memoLink = (L) => (fs.existsSync(path.join(root, 'مذكرات/PDF/غير محلولة', fname(L) + '.pdf')) ? ` <a class="memo" title="مذكرة الطالب PDF" href="${encodeURI(`مذكرات/PDF/غير محلولة/${fname(L)}.pdf`)}">📄 المذكرة</a>` : '');
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const groups = [];
 for (const L of lessons.filter((l) => !l.comprehensive)) {
@@ -14,29 +28,32 @@ for (const L of lessons.filter((l) => !l.comprehensive)) {
   g.items.push(L);
 }
 const comp = lessons.find((l) => l.comprehensive);
-const li = (L) => `      <li><a href="${encodeURI(deck(L))}"><span class="num">${AR(L.no)}</span>${esc(L.title)}<small>عرض PowerPoint</small></a></li>`;
+const li = (L) => `      <li><a href="${encodeURI(deck(L))}"><span class="num">${AR(L.no)}</span>${esc(L.title)}<small>عرض PowerPoint</small></a>${memoLink(L)}</li>`;
+const books = ['غير محلولة', 'محلولة'].map((k) => `مذكرات/مذكرات الطالب - ${BK.short} (${k})`).filter((b) => fs.existsSync(path.join(root, b + '.pdf')));
 const html = `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>التحفة السنية — الفهرس</title>
+<title>${BK.short} — الفهرس</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="${BK.css}">
+<style>.toc li{position:relative}.toc li>a:first-child{padding-bottom:30px;height:100%;box-sizing:border-box}.toc a.memo{position:absolute;left:12px;bottom:8px;padding:2px 10px!important;border-radius:99px!important;font-size:.78em;background:#eef7f2;border:1px solid #bfe0cf!important;box-shadow:none!important;min-height:0!important;height:auto!important;display:inline-block!important;line-height:1.5}</style>
 </head>
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="crumbs"><span>قسم التربية الإسلامية</span> <span class="badge">النحو</span></div>
-    <h1>التحفة السنية بشرح المقدمة الآجرومية</h1>
-    <p class="sub">عروض تفاعلية لكل درس: نص المتن، والملخص والشواهد المعربة، والخريطة الذهنية، والتقويم، ونموذج الإجابة — مبنية على شرح محمد محيي الدين عبد الحميد</p>
+    <div class="crumbs"><span>قسم التربية الإسلامية</span> <span class="badge">${BK.badge}</span></div>
+    <h1>${BK.name}</h1>
+    <p class="sub">${BK.sub}</p>
   </div>
 </header>
 <main class="wrap">
   <section class="block">
-    <p style="margin:0">ثبّت الخطوط من مجلد <b>خطوط</b> مرة واحدة على جهاز العرض. وللدرس الأول صفحة ويب أيضًا: <a href="lessons/01-al-kalam.html">الكلام وأقسامه</a>.</p>
+    <p style="margin:0">${BK.note}</p>
+${books.length ? `    <p style="margin:.6em 0 0">📘 مذكرات الطالب مجمّعة للطباعة: ${books.map((b) => `<a href="${encodeURI(b + '.pdf')}">${esc(b.split('(')[1].replace(')', ''))}</a>`).join(' · ')}</p>` : ''}
   </section>
 ${groups.map((g) => `  <section class="block toc-group">
     <h2 class="sec">${esc(g.part)}</h2>
@@ -51,7 +68,7 @@ ${comp ? `  <section class="block toc-group">
     </ul>
   </section>` : ''}
 </main>
-<footer class="foot">المصدر: التحفة السنية بشرح المقدمة الآجرومية — محمد محيي الدين عبد الحميد<br>نسأل اللهَ أن يجعله خالصًا لوجهه الكريم</footer>
+<footer class="foot">${BK.src}<br>نسأل اللهَ أن يجعله خالصًا لوجهه الكريم</footer>
 </body>
 </html>
 `;

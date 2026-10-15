@@ -639,7 +639,7 @@ async function build(lessonFile, outDir) {
 
   await assets.close();
   fs.mkdirSync(outDir, { recursive: true });
-  const base = path.join(outDir, `${String(L.no).padStart(2, '0')} - ${L.title}.pptx`);
+  const base = path.join(outDir, `${String(L.no).padStart(2, '0')} - ${L.title.replace(/\s*:\s*/g, ' - ')}.pptx`);
   const raw = base.replace(/\.pptx$/, '.raw.pptx');
   await pres.writeFile({ fileName: raw });
   const mf = raw + '.json';
