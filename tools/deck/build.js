@@ -36,6 +36,14 @@ const BOOKS = {
     chip: { sum: 'الشرح', ex: 'الأدلة', quiz: 'تطبيقات' },
     ex: { quran: 'الدليل من القرآن الكريم', hadith: 'الدليل من السنة النبوية', poem: 'شاهد من الشعر العربي' },
   },
+  umda: {
+    name: 'عمدة البيان في تجويد القرآن', author: 'للشيخ محمد سعيد الأفغاني رحمه الله (ط١١، ١٤٣٩هـ)', short: 'عمدة البيان', dir: 'عمدة-البيان',
+    mapFirst: true,
+    sec: { matn: 'نص الكتاب', sum: 'الشرح والشواهد', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'الشرح', ex: 'الشواهد', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'شاهد من القرآن الكريم', hadith: 'من السنة النبوية', poem: 'شاهد من الشعر العربي' },
+    noteLbl: 'الشاهد', rowsHdr: ['الكلمة', 'الحكم', 'بيانه'], reveal: 'اضغط هنا لإظهار الإجابة',
+  },
 };
 // ألوان المذاهب الأربعة ثابتة في كل الكتب
 const MADHAB = { 'الحنفية': '1f6f8b', 'المالكية': 'a8741a', 'الشافعية': '0a6e4b', 'الحنابلة': '8a3b5c' };
@@ -345,7 +353,7 @@ async function build(lessonFile, outDir) {
       groups = [L.matn.slice(0, best), L.matn.slice(best)];
     }
     groups.forEach((paras, gi) => {
-      frame('matn', groups.length > 1 ? `نص المتن (${AR(gi + 1)} من ${AR(groups.length)})` : 'نص المتن', sn('matn'), 'نص المتن');
+      frame('matn', groups.length > 1 ? `${BK.sec.matn} (${AR(gi + 1)} من ${AR(groups.length)})` : BK.sec.matn, sn('matn'), BK.sec.matn);
       const pt = fit(paras);
       S(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.32, w: boxW, h: 5.4, rectRadius: 0.15, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 }, shadow: shadow() });
       let y = 1.5;
@@ -447,14 +455,14 @@ async function build(lessonFile, outDir) {
     step([...fx([pic], 'fade'), ...fx([rf], 'fade', 300)], { auto: true });
     if (ex.note) {
       const y = 1.28 + ih + 0.62 + 0.35;
-      const nb = T([{ text: 'وجه الدلالة:  ', options: { bold: true, color: C.gold, fontSize: 24 } }, ...runs(ex.note, { fontSize: 24, color: C.ink }, C.green)],
+      const nb = T([{ text: (BK.noteLbl || 'وجه الدلالة') + ':  ', options: { bold: true, color: C.gold, fontSize: 24 } }, ...runs(ex.note, { fontSize: 24, color: C.ink }, C.green)],
         { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.14, x: 1.0, y, w: 11.33, h: Math.min(2.4, 6.6 - y), fill: { color: 'ffffff' }, line: { color: C.green, width: 2 }, align: 'center', margin: 0.3, lineSpacingMultiple: 1.2, shadow: shadow() });
       step(fx([nb], 'zoom'));
     }
     if (ex.rows && ex.rows.length) {
       let y = 1.28 + ih + 0.62 + 0.22;
       const colW = [2.0, 2.35, 7.75], xs = [12.82 - 2.0, 12.82 - 2.0 - 0.05 - 2.35, 0.52];
-      const hdr = ['الكلمة', 'نوعها ودليله', 'إعرابها'];
+      const hdr = BK.rowsHdr || ['الكلمة', 'نوعها ودليله', 'إعرابها'];
       const hh = 0.42;
       hdr.forEach((t, k) => T(t, { shape: pres.shapes.RECTANGLE, x: xs[k], y, w: colW[k], h: hh, fill: { color: C.dark }, color: C.cream, fontSize: 15, bold: true, align: 'center', margin: 0 }));
       y += hh + 0.05;
@@ -582,7 +590,7 @@ async function build(lessonFile, outDir) {
           T(`[${a.label}]`, { x: 8.3, y: yy + 0.05 + img.h * s, w: 4.45, h: 0.32, fontSize: 12, color: C.gold, bold: true });
         }
         if (it.ask) T(it.ask, { x: 8.3, y: yy + ih - 0.45, w: 4.45, h: 0.42, fontSize: 15, color: C.dark, bold: true });
-        const btn = T([{ text: LETTERS[k] + ')  ', options: { bold: true, color: C.gold } }, { text: 'اضغط هنا لإظهار الإعراب', options: { color: C.muted } }],
+        const btn = T([{ text: LETTERS[k] + ')  ', options: { bold: true, color: C.gold } }, { text: BK.reveal || 'اضغط هنا لإظهار الإعراب', options: { color: C.muted } }],
           { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 0.52, y: yy, w: 7.55, h: ih, fill: { color: 'ffffff' }, line: { color: 'b8c7bf', width: 1.5, dashType: 'dash' }, fontSize: 18, align: 'center' });
         let pt = 17; while (pt > 13 && textH(it.a.replace(/\*\*/g, ''), 7.3, pt, 1.25) > ih - 0.1) pt--;
         const ans = T(runs(it.a, { fontSize: pt, color: C.ink }, C.green), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 0.52, y: yy, w: 7.55, h: ih, fill: { color: 'eaf6ef' }, line: { color: C.ok, width: 1.5 }, margin: [0.05, 0.18, 0.05, 0.18], lineSpacingMultiple: 1.1 });
