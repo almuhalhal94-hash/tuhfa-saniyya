@@ -12,6 +12,8 @@ const BOOKS = {
     sec: {} },
   rahbiyya: { name: 'متن الرحبية في علم الفرائض', short: 'الرحبية', dir: 'الرحبية', lessons: 'rahbiyya', subject: 'في علم الفرائض', unit: 'درسًا', mapFirst: true,
     sec: { matn: ['اقرأ المنظومة', ''], sum: ['افهم', 'الشرح وأقوال المذاهب الأربعة'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'مدخل الدرس في نظرة واحدة'], quiz: ['طبّق', 'تطبيقات على الدرس'] } },
+  umda: { name: 'عمدة البيان في تجويد القرآن', short: 'عمدة البيان', dir: 'عمدة-البيان', lessons: 'umda', subject: 'في علم التجويد', unit: 'درسًا', mapFirst: true, noteLbl: 'الشاهد',
+    sec: { matn: ['اقرأ نص الكتاب', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الشواهد', 'تطبيق الأحكام على الآيات'], map: ['التشجير', 'مدخل الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
 };
 const MADHAB = { 'الحنفية': '#1f6f8b', 'المالكية': '#a8741a', 'الشافعية': '#0a6e4b', 'الحنابلة': '#8a3b5c' };
 const bookArg = process.argv.indexOf('--book');
@@ -97,10 +99,10 @@ function htmlBody(P, solved) {
       if (e.quran) { const a = ayah(e.quran, e.words); head = `<span class="q">﴿${a.text}﴾</span><span class="ref">[${a.label}]</span>`; }
       else if (e.hadith) head = `<span class="hd">قال رسول الله ﷺ: «${esc(e.hadith)}»</span><span class="ref">${esc(e.src)}</span>`;
       else head = `<span class="bayt"><span>${esc(e.poem[0])}</span><span>${esc(e.poem[1])}</span></span><span class="ref">${esc(e.poet)}</span>`;
-      if (!e.rows) return `<div class="ex"><div class="why">${esc(e.shahid)}</div>${head}<p class="dl"><b>وجه الدلالة:</b> ${md(e.note)}</p></div>`;
-      return `<div class="ex"><div class="why">الشاهد: ${esc(e.shahid)}</div>${head}<div class="words">${e.rows.map((r) =>
+      if (!e.rows) return `<div class="ex"><div class="why">${esc(e.shahid)}</div>${head}<p class="dl"><b>${BKC.noteLbl || 'وجه الدلالة'}:</b> ${md(e.note)}</p></div>`;
+      return `<div class="ex">${e.shahid ? `<div class="why">الشاهد: ${esc(e.shahid)}</div>` : ''}${head}<div class="words">${e.rows.map((r) =>
         `<span class="w w${KIND(r[1])}"><b>${esc(r[0])}</b><small>${esc(r[1])}</small></span>`).join('')}</div>
-        <div class="irb">${e.rows.map((r) => `<p><b>${esc(r[0])}:</b> ${esc(r[2])}</p>`).join('')}</div></div>`;
+        <div class="irb">${e.rows.map((r) => `<p><b>${esc(r[0])}:</b> ${md(r[2])}</p>`).join('')}</div></div>`;
     }).join('')}</div>`);
     if (key === 'masail') sec(n, key, `<div class="exs">${P.masail.map((m, j) => {
       const isM = !m.heirs, rows = m.heirs || m.madhab;
@@ -377,12 +379,12 @@ function docxBody(P, solved, img) {
       if (notes.length) { body.push(box(notes.map((x, j) => Pp([...(j ? [] : [R(` ${s.noteTitle || 'انتبه'} `, { bold: true, size: 9.5, color: '#ffffff', bg: '#c0392b' }), R('  ')]), ...MR(x, { size: 10.3 })], { after: 20 })), { bg: '#fdf3dc', mt: 80, mb: 80 })); body.push(gap(60)); }
     });
     if (key === 'ex') P.examples.forEach((e) => {
-      const kids = [Pp([R(` ${e.rows ? 'الشاهد: ' : ''}${e.shahid} `, { bold: true, size: 9, color: '#0a6e4b', bg: '#eef7f2' })], { after: 40, keepNext: true })];
+      const kids = !e.shahid ? [] : [Pp([R(` ${e.rows ? 'الشاهد: ' : ''}${e.shahid} `, { bold: true, size: 9, color: '#0a6e4b', bg: '#eef7f2' })], { after: 40, keepNext: true })];
       if (e.quran) kids.push(...ayahP({ ref: e.quran, words: e.words }));
       else if (e.hadith) kids.push(Pp([R(`قال رسول الله ﷺ: «${e.hadith}»`, { font: FN.amiri, bold: true, size: 15, color: '#053524' })], { center: true, after: 0, keepNext: true }), Pp([R(e.src, { size: 8.5, bold: true, color: '#a8741a' })], { center: true, keepNext: true }));
       else kids.push(Pp([R(e.poem[0], { font: FN.amiri, bold: true, size: 14, color: '#053524' }), R('     ***     ', { color: '#b8862b', size: 10 }), R(e.poem[1], { font: FN.amiri, bold: true, size: 14, color: '#053524' })], { center: true, after: 0, keepNext: true }), Pp([R(e.poet, { size: 8.5, bold: true, color: '#a8741a' })], { center: true, keepNext: true }));
       if (!e.rows) {
-        kids.push(Pp([R('وجه الدلالة: ', { bold: true, color: '#a8741a', size: 10.5 }), ...MR(e.note, { size: 10.5 }, '#0a6e4b')], { after: 0, before: 60, border: { top: B('#dde5e1', 4, D.BorderStyle.DASHED) } }));
+        kids.push(Pp([R((BKC.noteLbl || 'وجه الدلالة') + ': ', { bold: true, color: '#a8741a', size: 10.5 }), ...MR(e.note, { size: 10.5 }, '#0a6e4b')], { after: 0, before: 60, border: { top: B('#dde5e1', 4, D.BorderStyle.DASHED) } }));
         body.push(box(kids, { borders: { top: B('#e2e8e5', 10), bottom: B('#e2e8e5', 10), left: B('#e2e8e5', 10), right: B('#e2e8e5', 10) } }));
         body.push(gap(100));
         return;
@@ -395,7 +397,7 @@ function docxBody(P, solved, img) {
           { w: ws[j], bg: tint(k, 0.09), borders: { bottom: B(k, 18), top: B('#ffffff', 18), left: B('#ffffff', 30), right: B('#ffffff', 30) }, mt: 20, mb: 20, ml: 60, mr: 60 });
       }) })], ws, { center: true }));
       kids.push(Pp([], { after: 40, line: 120, border: { bottom: B('#dde5e1', 4, D.BorderStyle.DASHED) } }));
-      e.rows.forEach((r) => kids.push(Pp([R(r[0] + ': ', { font: FN.amiri, bold: true, size: 11, color: '#053524' }), R(r[2], { size: 9.8 })], { after: 0, line: 270 })));
+      e.rows.forEach((r) => kids.push(Pp([R(r[0] + ': ', { font: FN.amiri, bold: true, size: 11, color: '#053524' }), ...MR(r[2], { size: 9.8 }, '#0a6e4b')], { after: 0, line: 270 })));
       body.push(box(kids, { cantSplit: false, borders: { top: B('#e2e8e5', 10), bottom: B('#e2e8e5', 10), left: B('#e2e8e5', 10), right: B('#e2e8e5', 10) } }));
       body.push(gap(100));
     });
