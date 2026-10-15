@@ -1,10 +1,12 @@
 # نسخة PowerPoint من المذكرات: كل صفحة A4 من ملف PDF شريحة طولية بالحجم نفسه (للعرض والطباعة).
-# الاستخدام: python3 memo_pptx.py   (بعد node memo.js)
+# الاستخدام: python3 memo_pptx.py [مجلد الكتاب، مثل الرحبية]   (بعد node memo.js)
 import glob, os, subprocess, tempfile
 from pptx import Presentation
 from pptx.util import Mm
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../التحفة-السنية/مذكرات')
+import sys
+BOOK_DIR = sys.argv[1] if len(sys.argv) > 1 else 'التحفة-السنية'
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..', BOOK_DIR, 'مذكرات')
 for kind in ['غير محلولة', 'محلولة']:
     out_dir = os.path.join(ROOT, 'PowerPoint', kind)
     os.makedirs(out_dir, exist_ok=True)

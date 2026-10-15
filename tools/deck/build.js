@@ -1,5 +1,5 @@
-// يبني عرض PowerPoint تفاعليًا لدرس من دروس التحفة السنية.
-// الاستخدام: node build.js lessons/01.js [مجلد الإخراج]
+// يبني عرض PowerPoint تفاعليًا لدرس من دروس كتب المكتبة (التحفة السنية، الرحبية…).
+// الاستخدام: node build.js lessons/01.js | rahbiyya/01.js [مجلد الإخراج]
 // الترتيب: الغلاف ← الفهرس ← نص المتن ← الملخص والشواهد ← الخريطة الذهنية ← التقويم ← نموذج الإجابة ← الختام
 // الحركات والانتقالات والروابط تُضاف بعد الكتابة عبر animate.py من ملف manifest.
 const pptxgen = require('pptxgenjs');
@@ -21,6 +21,23 @@ const C = {
 const BRANCH = ['0a6e4b', '1f6f8b', 'a8741a', '8a3b5c', '5b4a8b', '2f7d5b', '9a4f1e'];
 const HEAD = 'Aref Ruqaa', BODY = 'Tajawal';
 const W = 13.333, H = 7.5;
+// إعدادات كل كتاب: الاسم والمؤلف وعناوين الأقسام ومجلد الإخراج
+const BOOKS = {
+  tuhfa: {
+    name: 'التحفة السنية بشرح المقدمة الآجرومية', author: 'لمحمد محيي الدين عبد الحميد', short: 'التحفة السنية', dir: 'التحفة-السنية',
+    sec: { matn: 'نص المتن', sum: 'الملخص والشواهد', map: 'الخريطة الذهنية', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'الملخص', ex: 'الشواهد المعربة', quiz: 'التقويم' },
+    ex: { quran: 'شاهد من القرآن الكريم', hadith: 'شاهد من الحديث النبوي', poem: 'شاهد من الشعر العربي' },
+  },
+  rahbiyya: {
+    name: 'متن الرحبية: بغية الباحث عن جمل الموارث', author: 'للإمام محمد بن علي الرحبي (ت ٥٧٧هـ)', short: 'الرحبية', dir: 'الرحبية',
+    sec: { matn: 'نص المنظومة', sum: 'الشرح والأدلة', map: 'التشجير', quiz: 'أمثلة وتطبيقات', ans: 'الحل النموذجي' },
+    chip: { sum: 'الشرح', ex: 'الأدلة', quiz: 'تطبيقات' },
+    ex: { quran: 'الدليل من القرآن الكريم', hadith: 'الدليل من السنة النبوية', poem: 'شاهد من الشعر العربي' },
+  },
+};
+// ألوان المذاهب الأربعة ثابتة في كل الكتب
+const MADHAB = { 'الحنفية': '1f6f8b', 'المالكية': 'a8741a', 'الشافعية': '0a6e4b', 'الحنابلة': '8a3b5c' };
 const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
 
@@ -76,6 +93,8 @@ function runs(str, base, accent) {
 
 async function build(lessonFile, outDir) {
   const L = require(path.resolve(lessonFile));
+  const BK = BOOKS[L.book || 'tuhfa'];
+  if (!outDir) outDir = path.join(__dirname, '..', '..', BK.dir, 'عروض');
   const assets = new Assets(path.join(__dirname, '.cache'));
   await assets.open();
   const BG = { dark: await assets.background('dark'), light: await assets.background('light'), map: await assets.background('map') };
@@ -97,11 +116,11 @@ async function build(lessonFile, outDir) {
   let cur; // {slide, m, n}
   // التقويم الشامل (comprehensive) ليس فيه إلا قسما التقويم ونموذج الإجابة
   const SECTIONS = [
-    { key: 'matn', title: 'نص المتن', icon: 'matn' },
-    { key: 'sum', title: 'الملخص والشواهد', icon: 'sum' },
-    { key: 'map', title: 'الخريطة الذهنية', icon: 'map' },
-    { key: 'quiz', title: 'التقويم', icon: 'quiz' },
-    { key: 'ans', title: 'نموذج الإجابة', icon: 'ans' },
+    { key: 'matn', title: BK.sec.matn, icon: 'matn' },
+    { key: 'sum', title: BK.sec.sum, icon: 'sum' },
+    { key: 'map', title: BK.sec.map, icon: 'map' },
+    { key: 'quiz', title: BK.sec.quiz, icon: 'quiz' },
+    { key: 'ans', title: BK.sec.ans, icon: 'ans' },
   ].filter((s) => !L.comprehensive || ['quiz', 'ans'].includes(s.key));
   const sn = (key) => SECTIONS.findIndex((s) => s.key === key) + 1;
   const LBL = L.label || `الدرس ${AR(L.no)}`;
@@ -136,7 +155,7 @@ async function build(lessonFile, outDir) {
     cur.m.links[o] = AGENDA; cur.m.links[i] = AGENDA;
   }
   function footer(dark, secNo) {
-    T(`${LBL} · ${L.title}  |  التحفة السنية`, { x: 8.2, y: 6.88, w: 4.65, h: 0.36, fontSize: 11, color: dark ? 'cfe3d8' : C.muted, valign: 'middle' });
+    T(`${LBL} · ${L.title}  |  ${BK.short}`, { x: 8.2, y: 6.88, w: 4.65, h: 0.36, fontSize: 11, color: dark ? 'cfe3d8' : C.muted, valign: 'middle' });
     homeButton(dark);
     // نجوم الأقسام: الحالي ممتلئ، والباقي مفرّغ، وكلها روابط
     const d = 0.36, g = 0.14, x0 = W / 2 + (SECTIONS.length * d + (SECTIONS.length - 1) * g) / 2 - d;
@@ -163,9 +182,9 @@ async function build(lessonFile, outDir) {
   const starTxt = L.star || AR(L.no);
   const st = T(starTxt, { shape: pres.shapes.STAR_8_POINT, x: 9.35, y: 1.55, w: 2.9, h: 2.9, fill: { color: C.gold }, line: { color: C.cream, width: 3 }, color: C.dark, fontSize: starTxt.length > 2 ? 44 : 80, bold: true, align: 'center', margin: 0, shadow: shadow() });
   const lb = T(`${L.part} · ${LBL}`, { x: 1.0, y: 1.45, w: 8.0, h: 0.6, fontSize: 22, color: C.goldL, bold: true });
-  const tt = T(L.title, { x: 0.8, y: 2.05, w: 8.2, h: 1.7, fontFace: HEAD, fontSize: 64, color: C.cream, bold: true });
-  const bk = T('التحفة السنية بشرح المقدمة الآجرومية', { x: 1.0, y: 3.8, w: 8.0, h: 0.6, fontFace: 'Amiri', fontSize: 26, color: 'ffffff' });
-  const au = T('لمحمد محيي الدين عبد الحميد', { x: 1.0, y: 4.35, w: 8.0, h: 0.45, fontSize: 16, color: 'cfe3d8' });
+  const tt = T(L.title, { x: 0.8, y: 2.05, w: 8.2, h: 1.7, fontFace: HEAD, fontSize: L.title.length > 22 ? 44 : 64, color: C.cream, bold: true });
+  const bk = T(BK.name, { x: 1.0, y: 3.8, w: 8.0, h: 0.6, fontFace: 'Amiri', fontSize: BK.name.length > 40 ? 22 : 26, color: 'ffffff' });
+  const au = T(BK.author, { x: 1.0, y: 4.35, w: 8.0, h: 0.45, fontSize: 16, color: 'cfe3d8' });
   const te = T('نسأل اللهَ أن يجعله خالصًا لوجهه الكريم', { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.25, x: 3.6, y: 5.55, w: 5.4, h: 0.6, fill: { color: C.dark, transparency: 20 }, line: { color: C.goldL, width: 1.25 }, color: C.cream, fontSize: 16, align: 'center' });
   step([...fx([st], 'zoom'), ...fx([lb, tt], 'up', 300, 250), ...fx([bk, au, te], 'fade', 900, 200), ...fx([sp1, sp2, sp3], 'spin')], { auto: true });
 
@@ -206,7 +225,27 @@ async function build(lessonFile, outDir) {
   // ===== ٣) نص المتن =====
   if (!L.comprehensive) {
   section('matn');
-  {
+  if (L.nazm) {
+    // المنظومة: كل بيت صف، الصدر يمينًا والعجز يسارًا، والرقم في دائرة
+    const per = L.nazm.length <= 7 ? L.nazm.length : Math.ceil(L.nazm.length / Math.ceil(L.nazm.length / 7));
+    const groups = [];
+    for (let k = 0; k < L.nazm.length; k += per) groups.push(L.nazm.slice(k, k + per));
+    let no = L.nazmFrom || 1;
+    groups.forEach((g, gi) => {
+      frame('matn', groups.length > 1 ? `${BK.sec.matn} (${AR(gi + 1)} من ${AR(groups.length)})` : BK.sec.matn, 1, BK.sec.matn);
+      S(pres.shapes.ROUNDED_RECTANGLE, { x: 0.52, y: 1.32, w: 12.3, h: 5.4, rectRadius: 0.15, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 }, shadow: shadow() });
+      const rh = Math.min(0.74, 5.1 / g.length), pt = 24;
+      g.forEach(([a, b], k) => {
+        const y = 1.47 + k * rh;
+        const num = T(AR(no++), { shape: pres.shapes.OVAL, x: 12.12, y: y + rh / 2 - 0.25, w: 0.5, h: 0.5, fill: { color: C.cream }, line: { color: C.goldL, width: 1 }, color: C.gold, fontSize: 14, bold: true, align: 'center', margin: 0 });
+        const sadr = T(a, { x: 6.75, y, w: 5.25, h: rh, fontFace: 'Amiri', fontSize: pt, bold: true, color: C.dark, align: 'center', margin: 0 });
+        const ajz = T(b, { x: 0.75, y, w: 5.25, h: rh, fontFace: 'Amiri', fontSize: pt, bold: true, color: C.dark, align: 'center', margin: 0 });
+        const orn = T('۞', { x: 6.08, y, w: 0.6, h: rh, fontSize: 14, color: C.goldL, align: 'center', margin: 0 });
+        if (k < g.length - 1) S(pres.shapes.LINE, { x: 1.2, y: y + rh, w: 10.6, h: 0, line: { color: 'eadfbe', width: 0.75, dashType: 'dash' } });
+        step([...fx([num], 'zoom'), ...fx([sadr], 'wipe', 100), ...fx([orn], 'fade', 250), ...fx([ajz], 'wipe', 350)]);
+      });
+    });
+  } else {
     // نص المتن: إن طال حتى صغر خطه عن ٢٢ نقسمه على شريحتين
     const boxW = 12.3, x = 0.52;
     const fit = (paras) => [26, 24, 22, 20, 19, 18].find((p) => paras.reduce((h, s) => h + textH(s.replace(/\*\*/g, ''), boxW - 0.6, p, 1.6) + 0.12, 0) <= 5.2) || 17;
@@ -240,7 +279,7 @@ async function build(lessonFile, outDir) {
   if (!L.comprehensive) {
   section('sum');
   for (const sm of L.summary) {
-    frame('content', sm.title, 2, 'الملخص');
+    frame('content', sm.title, 2, sm.madhab ? 'أقوال المذاهب' : BK.chip.sum);
     let y = 1.32;
     if (sm.lead) {
       const h = Math.max(0.75, textH(sm.lead.replace(/\*\*/g, ''), 12.0, 20) + 0.1);
@@ -274,8 +313,8 @@ async function build(lessonFile, outDir) {
       const pt = Math.min(22, ...sm.rows.map((r) => { for (let p = 22; p >= 14; p--) if (textH(r.h + ': ' + r.p.replace(/\*\*/g, ''), 10.9, p, 1.3) <= rh) return p; return 14; }));
       sm.rows.forEach((r, i) => {
         const yy = y + i * (rh + g);
-        const col = BRANCH[((sm.colorBase || 0) + (sm.oneColor ? 0 : i)) % BRANCH.length];
-        const num = T(AR(i + 1), { shape: pres.shapes.OVAL, x: 12.2, y: yy + rh / 2 - 0.3, w: 0.6, h: 0.6, fill: { color: col }, line: { color: 'ffffff', width: 1 }, color: 'ffffff', fontSize: 18, bold: true, align: 'center', margin: 0 });
+        const col = (sm.madhab && MADHAB[r.h]) || BRANCH[((sm.colorBase || 0) + (sm.oneColor ? 0 : i)) % BRANCH.length];
+        const num = T(sm.madhab ? '◆' : AR(i + 1), { shape: pres.shapes.OVAL, x: 12.2, y: yy + rh / 2 - 0.3, w: 0.6, h: 0.6, fill: { color: col }, line: { color: 'ffffff', width: 1 }, color: 'ffffff', fontSize: 18, bold: true, align: 'center', margin: 0 });
         const box = T([
           { text: r.h + ':  ', options: { fontSize: pt + 1, bold: true, color: col } },
           ...runs(r.p, { fontSize: pt, color: C.ink }, col),
@@ -298,8 +337,8 @@ async function build(lessonFile, outDir) {
   // الشواهد المعربة
   for (const ex of L.examples) {
     const kind = ex.quran ? 'quran' : ex.hadith ? 'hadith' : 'poem';
-    const kindLabel = { quran: 'شاهد من القرآن الكريم', hadith: 'شاهد من الحديث النبوي', poem: 'شاهد من الشعر العربي' }[kind];
-    frame('example', kindLabel, 2, 'الشواهد المعربة');
+    const kindLabel = BK.ex[kind];
+    frame('example', kindLabel, 2, BK.chip.ex);
     let img, ref;
     if (kind === 'quran') {
       const a = ayah(ex.quran, ex.words);
@@ -320,6 +359,12 @@ async function build(lessonFile, outDir) {
     const rf = T(`${ref}${ex.shahid ? '  —  الشاهد: ' + ex.shahid : ''}`, { x: 0.7, y: 1.33 + ih + 0.02, w: 11.95, h: 0.5, fontSize: 14, color: C.gold, bold: true, align: 'center' });
     void plate; void ic;
     step([...fx([pic], 'fade'), ...fx([rf], 'fade', 300)], { auto: true });
+    if (ex.note) {
+      const y = 1.28 + ih + 0.62 + 0.35;
+      const nb = T([{ text: 'وجه الدلالة:  ', options: { bold: true, color: C.gold, fontSize: 24 } }, ...runs(ex.note, { fontSize: 24, color: C.ink }, C.green)],
+        { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.14, x: 1.0, y, w: 11.33, h: Math.min(2.4, 6.6 - y), fill: { color: 'ffffff' }, line: { color: C.green, width: 2 }, align: 'center', margin: 0.3, lineSpacingMultiple: 1.2, shadow: shadow() });
+      step(fx([nb], 'zoom'));
+    }
     if (ex.rows && ex.rows.length) {
       let y = 1.28 + ih + 0.62 + 0.22;
       const colW = [2.0, 2.35, 7.75], xs = [12.82 - 2.0, 12.82 - 2.0 - 0.05 - 2.35, 0.52];
@@ -349,7 +394,35 @@ async function build(lessonFile, outDir) {
   // ===== ٥) الخريطة الذهنية =====
   if (!L.comprehensive) {
   section('map');
-  frame('map', 'الخريطة الذهنية', 3, 'الخريطة الذهنية');
+  frame('map', BK.sec.map, 3, BK.sec.map);
+  if (L.tree) {
+    // تشجير من أعلى إلى أسفل: الجذر، ثم الفروع صفًّا (الأول يمينًا)، ثم الأوراق تحت كل فرع
+    const br = L.map.c, n = br.length, g = 0.22, bw = (12.3 - g * (n - 1)) / n;
+    const line = (x, y, w, h, color, wd) => S(pres.shapes.LINE, { x, y, w: Math.max(0.001, w), h: Math.max(0.001, h), line: { color, width: wd } });
+    const rW = 2.6, root = T(L.map.t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.2, x: W / 2 - rW / 2, y: 1.3, w: rW, h: 0.78, fill: { color: C.dark }, line: { color: C.goldL, width: 3 }, fontFace: HEAD, fontSize: 30, bold: true, color: C.cream, align: 'center', margin: 0, shadow: shadow() });
+    const xs = br.map((b, i) => 12.82 - (i + 1) * bw - i * g);
+    const busY = 2.38;
+    const bus = [line(W / 2, 2.08, 0, busY - 2.08, C.gold, 2.5), line(xs[n - 1] + bw / 2, busY, xs[0] - xs[n - 1], 0, C.gold, 2.5)];
+    step([...fx([root], 'zoom'), ...fx(bus, 'wipe', 250)]);
+    const maxL = Math.max(...br.map((b) => (b.c || []).length));
+    const ly0 = 3.42, lh = Math.min(0.82, (6.62 - ly0 - 0.12 * (maxL - 1)) / maxL);
+    br.forEach((b, i) => {
+      const col = BRANCH[i % BRANCH.length], x = xs[i];
+      const names = [line(x + bw / 2, busY, 0, 2.62 - busY, col, 2.5)];
+      names.push(T(b.t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.18, x, y: 2.62, w: bw, h: 0.6, fill: { color: col }, line: { color: 'ffffff', width: 1.5 }, fontSize: 18, bold: true, color: 'ffffff', align: 'center', margin: 0.03, shadow: shadow() }));
+      const leaves = b.c || [], spine = x + bw - 0.16, leafNames = [];
+      if (leaves.length) names.push(line(spine, 3.22, 0, ly0 + (leaves.length - 1) * (lh + 0.12) + lh / 2 - 3.22, col, 1.75));
+      leaves.forEach((lf, k) => {
+        const y = ly0 + k * (lh + 0.12);
+        leafNames.push(line(x + bw - 0.34, y + lh / 2, 0.18, 0, col, 1.75));
+        leafNames.push(T([
+          { text: lf.t, options: { fontSize: 15, bold: true, color: col, breakLine: !!lf.d } },
+          ...(lf.d ? [{ text: lf.d, options: { fontSize: 12, color: C.ink } }] : []),
+        ], { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y, w: bw - 0.34, h: lh, fill: { color: 'ffffff' }, line: { color: col, width: 1.25 }, align: 'center', margin: 0.03, lineSpacingMultiple: 0.95 }));
+      });
+      step([...fx(names, 'fade'), ...fx(leafNames, 'up', 200, 70)]);
+    });
+  } else {
     const tree = L.map;
     const br = tree.c;
     // توزيع الفروع على الجانبين بحيث يتقارب عدد الأوراق (الأول يمينًا)
@@ -395,6 +468,7 @@ async function build(lessonFile, outDir) {
       });
     });
   }
+  }
 
   // ===== ٦) التقويم =====
   section('quiz');
@@ -420,8 +494,37 @@ async function build(lessonFile, outDir) {
   const badge = (x, y, ok) => T(ok ? '✓' : '✗', { shape: pres.shapes.OVAL, x, y, w: 0.6, h: 0.6, fill: { color: ok ? C.ok : C.bad }, line: { color: 'ffffff', width: 2 }, color: 'ffffff', fontFace: 'Arial', fontSize: 22, bold: true, align: 'center', margin: 0, shadow: shadow() });
   const hint = () => { I({ data: ICON.click, x: 1.15, y: 6.86, w: 0.34, h: 0.34 }); T('اضغط لكشف الإجابة', { x: 1.55, y: 6.86, w: 2.3, h: 0.36, fontSize: 12, color: C.gold, bold: true, align: 'left' }); };
 
+  // أمثلة محلولة: المسألة، ثم الورثة صفًّا صفًّا (أو أقوال المذاهب) بالنقر
+  for (const [mi, ms] of (L.masail || []).entries()) {
+    frame('example', `مثال محلول ${AR(mi + 1)}`, sn('quiz'), 'أمثلة');
+    const qh = Math.max(0.8, textH(ms.q.replace(/\*\*/g, ''), 11.6, 24) + 0.2);
+    T(runs(ms.q, { fontSize: 24, bold: true, color: C.dark }, C.green), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 0.52, y: 1.3, w: 12.3, h: qh, fill: { color: 'fff7e0' }, line: { color: C.goldL, width: 1.5 }, margin: [0.08, 0.3, 0.08, 0.3] });
+    let y = 1.3 + qh + 0.25;
+    const rowsData = ms.heirs || ms.madhab;
+    const isM = !ms.heirs;
+    const colW = isM ? [2.6, 9.6] : [2.7, 2.6, 6.9];
+    const xs = isM ? [12.82 - 2.6, 0.52] : [12.82 - 2.7, 12.82 - 2.7 - 0.05 - 2.6, 0.52];
+    const hdr = isM ? ['المذهب', 'الحكم'] : ['الوارث', 'الحكم', 'التعليل'];
+    hdr.forEach((t, k) => T(t, { shape: pres.shapes.RECTANGLE, x: xs[k], y, w: colW[k] - (isM && k === 1 ? 0.05 : 0), h: 0.45, fill: { color: C.dark }, color: C.cream, fontSize: 16, bold: true, align: 'center', margin: 0 }));
+    y += 0.5;
+    const avail = 6.62 - y - (ms.note ? 0.75 : 0), n = rowsData.length;
+    const rh = Math.min(0.95, (avail - 0.06 * (n - 1)) / n);
+    rowsData.forEach((r, k) => {
+      const col = isM ? MADHAB[r[0]] || C.green : C.green;
+      const cells = r.map((txt, c) => {
+        const first = c === 0, okCol = !isM && c === 1 ? (/^لا/.test(txt) ? C.bad : C.ok) : null;
+        return T(first ? txt : runs(txt, { fontSize: isM ? 20 : 19, color: okCol || C.ink, bold: !!okCol }, col),
+          { shape: pres.shapes.RECTANGLE, x: xs[c], y, w: colW[c] - (isM && c === 1 ? 0.05 : 0), h: rh, fill: { color: first ? (isM ? col : 'e9f4ee') : (k % 2 ? 'f4f8f5' : 'ffffff') }, line: { color: 'cfe0d6', width: 0.75 },
+            fontSize: first ? 20 : undefined, bold: first, color: first ? (isM ? 'ffffff' : C.dark) : undefined, align: first || okCol ? 'center' : 'right', margin: [0.03, 0.15, 0.03, 0.15] });
+      });
+      step(fx(cells, 'wipe', 0, 150));
+      y += rh + 0.06;
+    });
+    if (ms.note) step(fx([T(runs(ms.note, { fontSize: 16, color: C.ink }, 'a8741a'), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x: 0.52, y: 6.62 - 0.62, w: 12.3, h: 0.62, fill: { color: 'fff7e0' }, line: { color: C.goldL, width: 1 }, margin: [0.03, 0.2, 0.03, 0.2] })], 'up'));
+  }
+
   for (const [qi, q] of L.quiz.entries()) {
-    frame('quiz', qHead(qi, q), sn('quiz'), 'التقويم');
+    frame('quiz', qHead(qi, q), sn('quiz'), BK.chip.quiz);
     let y = qText(q, 1.3);
     if (q.ayah) y = await putAyah(q.ayah, y);
     if (q.type === 'mcq') {
@@ -497,7 +600,7 @@ async function build(lessonFile, outDir) {
     }
     if (pg.length) pages.push(pg);
     pages.forEach((pg, pi) => {
-      frame('answers', `نموذج الإجابة${pages.length > 1 ? ` (${AR(pi + 1)} من ${AR(pages.length)})` : ''}`, sn('ans'), 'للمعلم');
+      frame('answers', `${BK.sec.ans}${pages.length > 1 ? ` (${AR(pi + 1)} من ${AR(pages.length)})` : ''}`, sn('ans'), 'للمعلم');
       let y = 1.35;
       const sc = Math.min(1, 5.3 / pg.reduce((s, b) => s + b.h + 0.15, 0));
       pg.forEach((b) => {
@@ -537,4 +640,4 @@ async function build(lessonFile, outDir) {
   console.log('built', base, manifest.length, 'slides');
 }
 
-build(process.argv[2], process.argv[3] || path.join(__dirname, '..', '..', 'التحفة-السنية', 'عروض')).catch((e) => { console.error(e); process.exit(1); });
+build(process.argv[2], process.argv[3]).catch((e) => { console.error(e); process.exit(1); });
