@@ -192,7 +192,7 @@ async function build(lessonFile, outDir) {
   const starTxt = L.star || AR(L.no);
   const st = T(starTxt, { shape: pres.shapes.STAR_8_POINT, x: 9.35, y: 1.55, w: 2.9, h: 2.9, fill: { color: C.gold }, line: { color: C.cream, width: 3 }, color: C.dark, fontSize: starTxt.length > 2 ? 44 : 80, bold: true, align: 'center', margin: 0, shadow: shadow() });
   const lb = T(`${L.part} · ${LBL}`, { x: 1.0, y: 1.45, w: 8.0, h: 0.6, fontSize: 22, color: C.goldL, bold: true });
-  const tt = T(L.title, { x: 0.8, y: 2.05, w: 8.2, h: 1.7, fontFace: HEAD, fontSize: L.title.length > 22 ? 44 : 64, color: C.cream, bold: true });
+  const tt = T(L.title, { x: 0.8, y: 2.05, w: 8.2, h: 1.7, fontFace: HEAD, fontSize: L.title.length > 22 ? 44 : L.title.length > 12 ? 54 : 64, color: C.cream, bold: true, valign: 'middle' });
   const bk = T(BK.name, { x: 1.0, y: 3.8, w: 8.0, h: 0.6, fontFace: 'Amiri', fontSize: BK.name.length > 40 ? 22 : 26, color: 'ffffff' });
   const au = T(BK.author, { x: 1.0, y: 4.35, w: 8.0, h: 0.45, fontSize: 16, color: 'cfe3d8' });
   const te = T('نسأل اللهَ أن يجعله خالصًا لوجهه الكريم', { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.25, x: 3.6, y: 5.55, w: 5.4, h: 0.6, fill: { color: C.dark, transparency: 20 }, line: { color: C.goldL, width: 1.25 }, color: C.cream, fontSize: 16, align: 'center' });
@@ -637,7 +637,8 @@ async function build(lessonFile, outDir) {
   const cs3 = spinStar(10.4, 4.4, 4.0, 80, 2);
   const c1 = T('بارك الله فيكم', { x: 1.5, y: 2.2, w: 10.33, h: 1.3, fontFace: HEAD, fontSize: 66, color: C.cream, bold: true, align: 'center' });
   const c2 = T(L.doneText || `انتهى ${LBL}: ${L.title}`, { x: 1.5, y: 3.55, w: 10.33, h: 0.6, fontSize: 24, color: C.goldL, align: 'center' });
-  const c3 = L.next ? T(`الدرس القادم: ${L.next}`, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.25, x: 4.4, y: 4.6, w: 4.53, h: 0.65, fill: { color: C.dark, transparency: 20 }, line: { color: C.goldL, width: 1.25 }, color: C.cream, fontSize: 18, align: 'center' }) : null;
+  const nw = L.next ? Math.min(11.5, Math.max(4.53, (L.next.length + 14) * 0.15 + 0.8)) : 0;
+  const c3 = L.next ? T(`الدرس القادم: ${L.next}`, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.25, x: (W - nw) / 2, y: 4.6, w: nw, h: 0.65, fill: { color: C.dark, transparency: 20 }, line: { color: C.goldL, width: 1.25 }, color: C.cream, fontSize: 18, align: 'center' }) : null;
   step([...fx([c1], 'zoom'), ...fx([c2, c3].filter(Boolean), 'up', 400, 250), ...fx([cs1, cs2, cs3], 'spin')], { auto: true });
   footer(true);
 
