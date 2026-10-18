@@ -350,7 +350,9 @@ async function build(lessonFile, outDir) {
   } else {
     // نص المتن: إن طال حتى صغر خطه عن ٢٢ نقسمه على شريحتين
     const boxW = 12.3, x = 0.52;
-    const fit = (paras) => [26, 24, 22, 20, 19, 18].find((p) => paras.reduce((h, s) => h + textH(s.replace(/\*\*/g, ''), boxW - 0.6, p, 1.6) + 0.12, 0) <= 5.2) || 17;
+    // الحركات لا تأخذ عرضًا، فلا تُحسب في تقدير الطول
+    const bare = (s) => s.replace(/\*\*/g, '').replace(/[\u064B-\u065F\u0670]/g, '');
+    const fit = (paras) => [26, 24, 22, 20, 19, 18].find((p) => paras.reduce((h, s) => h + textH(bare(s), boxW - 0.6, p, 1.6) + 0.12, 0) <= 5.2) || 17;
     let groups = [L.matn];
     if (fit(L.matn) < 22 && L.matn.length > 1) {
       let best = 1, bestPt = 0;
@@ -359,6 +361,15 @@ async function build(lessonFile, outDir) {
         if (p > bestPt) { bestPt = p; best = k; }
       }
       groups = [L.matn.slice(0, best), L.matn.slice(best)];
+      // وإن بقي الخط صغيرًا نقسمه على ثلاث شرائح
+      if (bestPt < 20 && L.matn.length > 2) {
+        let b3 = null, p3 = bestPt;
+        for (let i = 1; i < L.matn.length - 1; i++) for (let j = i + 1; j < L.matn.length; j++) {
+          const p = Math.min(fit(L.matn.slice(0, i)), fit(L.matn.slice(i, j)), fit(L.matn.slice(j)));
+          if (p > p3) { p3 = p; b3 = [i, j]; }
+        }
+        if (b3) groups = [L.matn.slice(0, b3[0]), L.matn.slice(b3[0], b3[1]), L.matn.slice(b3[1])];
+      }
     }
     groups.forEach((paras, gi) => {
       frame('matn', groups.length > 1 ? `${BK.sec.matn} (${AR(gi + 1)} من ${AR(groups.length)})` : BK.sec.matn, sn('matn'), BK.sec.matn);
@@ -366,7 +377,7 @@ async function build(lessonFile, outDir) {
       S(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.32, w: boxW, h: 5.4, rectRadius: 0.15, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 }, shadow: shadow() });
       let y = 1.5;
       const ns = paras.map((p) => {
-        const h = textH(p.replace(/\*\*/g, ''), boxW - 0.6, pt, 1.6);
+        const h = textH(bare(p), boxW - 0.6, pt, 1.6);
         const n = T(runs(p, { fontFace: 'Amiri', fontSize: pt, color: C.ink }, C.green), { x: x + 0.3, y, w: boxW - 0.6, h, lineSpacingMultiple: 1.25, valign: 'top' });
         y += h + 0.12;
         return n;
