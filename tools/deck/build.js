@@ -361,23 +361,29 @@ async function build(lessonFile, outDir) {
     // الحركات لا تأخذ عرضًا، فلا تُحسب في تقدير الطول
     const bare = (s) => s.replace(/\*\*/g, '').replace(/[\u064B-\u065F\u0670]/g, '');
     const fit = (paras) => [26, 24, 22, 20, 19, 18].find((p) => paras.reduce((h, s) => h + textH(bare(s), boxW - 0.6, p, 1.6) + 0.12, 0) <= 5.2) || 17;
-    let groups = [L.matn];
-    if (fit(L.matn) < 22 && L.matn.length > 1) {
-      let best = 1, bestPt = 0;
-      for (let k = 1; k < L.matn.length; k++) {
-        const p = Math.min(fit(L.matn.slice(0, k)), fit(L.matn.slice(k)));
-        if (p > bestPt) { bestPt = p; best = k; }
-      }
-      groups = [L.matn.slice(0, best), L.matn.slice(best)];
-      // وإن بقي الخط صغيرًا نقسمه على ثلاث شرائح
-      if (bestPt < 20 && L.matn.length > 2) {
-        let b3 = null, p3 = bestPt;
-        for (let i = 1; i < L.matn.length - 1; i++) for (let j = i + 1; j < L.matn.length; j++) {
-          const p = Math.min(fit(L.matn.slice(0, i)), fit(L.matn.slice(i, j)), fit(L.matn.slice(j)));
-          if (p > p3) { p3 = p; b3 = [i, j]; }
+    // نقسم المتن على أقل عدد من الشرائح يبقى معه الخط مقروءًا (٢٢ لشريحة واحدة، و٢٠ فأكثر لما زاد)
+    const M = L.matn, n = M.length;
+    const part = (k) => { // أفضل تقسيم متصل إلى k مجموعات يعظّم أصغر خط
+      const F = (i, j) => fit(M.slice(i, j));
+      let best = Array.from({ length: n + 1 }, (_, i) => (i ? [F(0, i), [0]] : null));
+      for (let g = 2; g <= k; g++) {
+        const nb = Array(n + 1).fill(null);
+        for (let i = g; i <= n; i++) for (let j = g - 1; j < i; j++) {
+          if (!best[j]) continue;
+          const p = Math.min(best[j][0], F(j, i));
+          if (!nb[i] || p > nb[i][0]) nb[i] = [p, [...best[j][1], j]];
         }
-        if (b3) groups = [L.matn.slice(0, b3[0]), L.matn.slice(b3[0], b3[1]), L.matn.slice(b3[1])];
+        best = nb;
       }
+      const r = best[n]; if (!r) return null;
+      const cuts = [...r[1], n];
+      return [r[0], cuts.slice(0, -1).map((c, i) => M.slice(c, cuts[i + 1]))];
+    };
+    let groups = [M];
+    if (fit(M) < 22 && n > 1) {
+      let pick = null;
+      for (let k = 2; k <= Math.min(n, 6); k++) { const r = part(k); if (r && (!pick || r[0] > pick[0])) pick = r; if (r && r[0] >= 20) { pick = r; break; } }
+      if (pick) groups = pick[1];
     }
     groups.forEach((paras, gi) => {
       frame('matn', groups.length > 1 ? `${BK.sec.matn} (${AR(gi + 1)} من ${AR(groups.length)})` : BK.sec.matn, sn('matn'), BK.sec.matn);
