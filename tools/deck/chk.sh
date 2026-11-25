@@ -5,7 +5,7 @@ cd "$(dirname "$0")"; B=$1; n=$2; O=/tmp/chk; mkdir -p $O
 node -e "const L=require('./$B/$n.js');const t=(L.matn||[]).join(' ');console.log('tashkeel',((t.match(/[ً-ْ]/g)||[]).length/((t.match(/[ء-ي]/g)||[]).length||1)).toFixed(2),'madhab',(L.summary||[]).filter(s=>s.madhab).length,'next',L.next)" || exit 1
 node audit.js ../$B/$n
 node build.js $B/$n.js $O | tail -1
-f=$(ls $O/$n\ -*.pptx); soffice -env:UserInstallation=file:///tmp/lo_chk --headless --convert-to pdf --outdir $O "$f" >/dev/null 2>&1
+f=$(ls $O/$n\ -*.pptx) || exit 1; soffice -env:UserInstallation=file:///tmp/lo_chk --headless --convert-to pdf --outdir $O "$f" >/dev/null 2>&1
 rm -f $O/p$n-*.png; pdftoppm -r 30 -png "${f%.pptx}.pdf" $O/p$n
 python3 -c "
 from PIL import Image;import glob
