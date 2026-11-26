@@ -216,7 +216,7 @@ async function build(lessonFile, outDir) {
   const starTxt = L.star || AR(L.no);
   const st = T(starTxt, { shape: pres.shapes.STAR_8_POINT, x: 9.35, y: 1.55, w: 2.9, h: 2.9, fill: { color: C.gold }, line: { color: C.cream, width: 3 }, color: C.dark, fontSize: starTxt.length > 2 ? 44 : 80, bold: true, align: 'center', margin: 0, shadow: shadow() });
   const lb = T(`${L.part} · ${LBL}`, { x: 1.0, y: 1.45, w: 8.0, h: 0.6, fontSize: 22, color: C.goldL, bold: true });
-  const tt = T(L.title, { x: 0.8, y: 2.05, w: 8.2, h: 1.7, fontFace: HEAD, fontSize: L.title.length > 22 ? 44 : L.title.length > 12 ? 54 : 64, color: C.cream, bold: true, valign: 'middle' });
+  const tt = T(L.title, { x: 0.8, y: 2.05, w: 8.2, h: 1.7, fontFace: HEAD, fontSize: L.title.length > 34 ? 36 : L.title.length > 22 ? 44 : L.title.length > 12 ? 54 : 64, color: C.cream, bold: true, valign: 'middle' });
   const bk = T(BK.name, { x: 1.0, y: 3.8, w: 8.0, h: 0.6, fontFace: 'Amiri', fontSize: BK.name.length > 40 ? 22 : 26, color: 'ffffff' });
   const au = T(BK.author, { x: 1.0, y: 4.35, w: 8.0, h: 0.45, fontSize: 16, color: 'cfe3d8' });
   const te = T('نسأل اللهَ أن يجعله خالصًا لوجهه الكريم', { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.25, x: 3.6, y: 5.55, w: 5.4, h: 0.6, fill: { color: C.dark, transparency: 20 }, line: { color: C.goldL, width: 1.25 }, color: C.cream, fontSize: 16, align: 'center' });
@@ -266,7 +266,7 @@ async function build(lessonFile, outDir) {
     // تشجير من أعلى إلى أسفل: الجذر، ثم الفروع صفًّا (الأول يمينًا)، ثم الأوراق تحت كل فرع
     const br = L.map.c, n = br.length, g = 0.22, bw = (12.3 - g * (n - 1)) / n;
     const line = (x, y, w, h, color, wd) => S(pres.shapes.LINE, { x, y, w: Math.max(0.001, w), h: Math.max(0.001, h), line: { color, width: wd } });
-    const rW = 2.6, root = T(L.map.t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.2, x: W / 2 - rW / 2, y: 1.3, w: rW, h: 0.78, fill: { color: C.dark }, line: { color: C.goldL, width: 3 }, fontFace: HEAD, fontSize: 30, bold: true, color: C.cream, align: 'center', margin: 0, shadow: shadow() });
+    const rW = Math.max(2.6, Math.min(6, 0.36 * L.map.t.length + 0.9)), root = T(L.map.t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.2, x: W / 2 - rW / 2, y: 1.3, w: rW, h: 0.78, fill: { color: C.dark }, line: { color: C.goldL, width: 3 }, fontFace: HEAD, fontSize: 30, bold: true, color: C.cream, align: 'center', margin: 0, shadow: shadow() });
     const xs = br.map((b, i) => 12.82 - (i + 1) * bw - i * g);
     const busY = 2.38;
     const bus = [line(W / 2, 2.08, 0, busY - 2.08, C.gold, 2.5), line(xs[n - 1] + bw / 2, busY, xs[0] - xs[n - 1], 0, C.gold, 2.5)];
