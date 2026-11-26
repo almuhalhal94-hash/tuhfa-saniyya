@@ -8,7 +8,7 @@ for (let n = 1; n <= 11; n++) {
   const L = require(path.join(D, String(n).padStart(2, '0') + '.js'));
   const qs = L.quiz.filter((q) => q.type === 'mcq');
   for (const q of [qs[n % qs.length], qs[(n + 2) % qs.length]])
-    mcq.push({ type: 'mcq', label: `اختيار من متعدد · الدرس ${AR(n)}`, q: q.q, opts: q.opts, a: q.a });
+    mcq.push({ type: 'mcq', label: `من الدرس ${AR(n)}`, q: q.q, opts: q.opts, a: q.a });
   const tf = L.quiz.find((q) => q.type === 'tf');
   if (tf) { const t = tf.items.find((i) => i.ok); const f = tf.items.find((i) => !i.ok); if (t) T.push({ ...t, n }); if (f) F.push({ ...f, n }); }
 }
