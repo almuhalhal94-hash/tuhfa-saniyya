@@ -18,10 +18,14 @@ const BOOKS = {
     sec: { matn: ['اقرأ المتن', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الشواهد', 'شواهد معربة'], map: ['التشجير', 'مدخل الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   akhsar: { name: 'أخصر المختصرات', short: 'أخصر المختصرات', dir: 'أخصر-المختصرات', lessons: 'akhsar', subject: 'في الفقه الحنبلي', unit: 'درسًا', mapFirst: true, noteLbl: 'وجه الدلالة',
     sec: { matn: ['اقرأ المتن', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'مدخل الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
+  bayquniyya: { hadithLead: '', name: 'المنظومة البيقونية في مصطلح الحديث', short: 'البيقونية', dir: 'البيقونية', lessons: 'bayquniyya', subject: 'في مصطلح الحديث', unit: 'درسًا', mapFirst: true, noteLbl: 'وجه التمثيل',
+    sec: { matn: ['اقرأ المنظومة', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأمثلة', 'أمثلة حديثية بمصادرها'], map: ['التشجير', 'مدخل الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
 };
 const MADHAB = { 'الحنفية': '#1f6f8b', 'المالكية': '#a8741a', 'الشافعية': '#0a6e4b', 'الحنابلة': '#8a3b5c' };
 const bookArg = process.argv.indexOf('--book');
 const BKC = BOOKS[bookArg > -1 ? process.argv[bookArg + 1] : 'tuhfa'];
+// تمهيد الحديث في الأمثلة؛ يُترك فارغًا للكتب التي فيها آثار وأقوال صحابة لا مرفوعات قولية فقط
+const HLEAD = BKC.hadithLead ?? 'قال رسول الله ﷺ: ';
 const ROOT = path.resolve(__dirname, '../..', BKC.dir, 'مذكرات');
 const ANS = '#c0392b'; // لون الحل
 const pad = (n) => String(n).padStart(2, '0');
@@ -101,7 +105,7 @@ function htmlBody(P, solved) {
     if (key === 'ex') sec(n, key, `<div class="exs">${P.examples.map((e) => {
       let head;
       if (e.quran) { const a = ayah(e.quran, e.words); head = `<span class="q">﴿${a.text}﴾</span><span class="ref">[${a.label}]</span>`; }
-      else if (e.hadith) head = `<span class="hd">قال رسول الله ﷺ: «${esc(e.hadith)}»</span><span class="ref">${esc(e.src)}</span>`;
+      else if (e.hadith) head = `<span class="hd">${HLEAD}«${esc(e.hadith)}»</span><span class="ref">${esc(e.src)}</span>`;
       else head = `<span class="bayt"><span>${esc(e.poem[0])}</span><span>${esc(e.poem[1])}</span></span><span class="ref">${esc(e.poet)}</span>`;
       if (!e.rows) return `<div class="ex"><div class="why">${esc(e.shahid)}</div>${head}<p class="dl"><b>${BKC.noteLbl || 'وجه الدلالة'}:</b> ${md(e.note)}</p></div>`;
       return `<div class="ex">${e.shahid ? `<div class="why">الشاهد: ${esc(e.shahid)}</div>` : ''}${head}<div class="words">${e.rows.map((r) =>
@@ -385,7 +389,7 @@ function docxBody(P, solved, img) {
     if (key === 'ex') P.examples.forEach((e) => {
       const kids = !e.shahid ? [] : [Pp([R(` ${e.rows ? 'الشاهد: ' : ''}${e.shahid} `, { bold: true, size: 9, color: '#0a6e4b', bg: '#eef7f2' })], { after: 40, keepNext: true })];
       if (e.quran) kids.push(...ayahP({ ref: e.quran, words: e.words }));
-      else if (e.hadith) kids.push(Pp([R(`قال رسول الله ﷺ: «${e.hadith}»`, { font: FN.amiri, bold: true, size: 15, color: '#053524' })], { center: true, after: 0, keepNext: true }), Pp([R(e.src, { size: 8.5, bold: true, color: '#a8741a' })], { center: true, keepNext: true }));
+      else if (e.hadith) kids.push(Pp([R(`${HLEAD}«${e.hadith}»`, { font: FN.amiri, bold: true, size: 15, color: '#053524' })], { center: true, after: 0, keepNext: true }), Pp([R(e.src, { size: 8.5, bold: true, color: '#a8741a' })], { center: true, keepNext: true }));
       else kids.push(Pp([R(e.poem[0], { font: FN.amiri, bold: true, size: 14, color: '#053524' }), R('     ***     ', { color: '#b8862b', size: 10 }), R(e.poem[1], { font: FN.amiri, bold: true, size: 14, color: '#053524' })], { center: true, after: 0, keepNext: true }), Pp([R(e.poet, { size: 8.5, bold: true, color: '#a8741a' })], { center: true, keepNext: true }));
       if (!e.rows) {
         kids.push(Pp([R((BKC.noteLbl || 'وجه الدلالة') + ': ', { bold: true, color: '#a8741a', size: 10.5 }), ...MR(e.note, { size: 10.5 }, '#0a6e4b')], { after: 0, before: 60, border: { top: B('#dde5e1', 4, D.BorderStyle.DASHED) } }));
