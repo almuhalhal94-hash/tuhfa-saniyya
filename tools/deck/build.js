@@ -520,7 +520,8 @@ async function build(lessonFile, outDir) {
     const plate = S(pres.shapes.ROUNDED_RECTANGLE, { x: 0.52, y: 1.28, w: 12.3, h: ih + 0.62, rectRadius: 0.14, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 } });
     const pic = I({ path: img.path, x: (W - iw) / 2, y: 1.33, w: iw, h: ih, altText: ex.quran ? ayah(ex.quran, ex.words).text : (ex.hadith || ex.poem.join(' ')) });
     const ic = I({ data: ICON[kind], x: 12.25, y: 1.36, w: 0.4, h: 0.4 });
-    const rf = T(`${ref}${ex.shahid ? '  —  الشاهد: ' + ex.shahid : ''}`, { x: 0.7, y: 1.33 + ih + 0.02, w: 11.95, h: 0.5, fontSize: 14, color: C.gold, bold: true, align: 'center' });
+    const rfTxt = `${ref}${ex.shahid ? '  —  الشاهد: ' + ex.shahid : ''}`;
+    const rf = T(rfTxt, { x: 0.7, y: 1.33 + ih + 0.02, w: 11.95, h: 0.5, fontSize: rfTxt.length > 135 ? 11 : rfTxt.length > 110 ? 12.5 : 14, fit: 'shrink', color: C.gold, bold: true, align: 'center' });
     void plate; void ic;
     step([...fx([pic], 'fade'), ...fx([rf], 'fade', 300)], { auto: true });
     if (ex.note) {
