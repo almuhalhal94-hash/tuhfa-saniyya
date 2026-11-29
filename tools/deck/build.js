@@ -505,7 +505,7 @@ async function build(lessonFile, outDir) {
       img = await assets.text(`${ex.poem[0]}          ${ex.poem[1]}`, { font: 'Amiri', size: 34, color: '#053524', maxW: 11.6, lh: 1.7 });
       ref = ex.poet;
     }
-    const scale = Math.min(1.35, 1.45 / img.h, 11.4 / img.w);
+    const scale = Math.min(1.35, 1.45 / img.h, 10.9 / img.w); // لا يتجاوز العرض موضع الأيقونة
     const iw = img.w * scale, ih = img.h * scale;
     const plate = S(pres.shapes.ROUNDED_RECTANGLE, { x: 0.52, y: 1.28, w: 12.3, h: ih + 0.62, rectRadius: 0.14, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 } });
     const pic = I({ path: img.path, x: (W - iw) / 2, y: 1.33, w: iw, h: ih, altText: ex.quran ? ayah(ex.quran, ex.words).text : (ex.hadith || ex.poem.join(' ')) });
