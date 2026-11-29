@@ -68,6 +68,13 @@ const BOOKS = {
     ex: { quran: 'من القرآن الكريم', hadith: 'مثال من الحديث', poem: 'من الشعر' },
     noteLbl: 'وجه التمثيل',
   },
+  imriti: {
+    name: 'نظم الورقات في أصول الفقه', author: 'لشرف الدين يحيى العمريطي (ت بعد ٩٨٩هـ)', short: 'نظم الورقات', dir: 'نظم-الورقات',
+    sec: { matn: 'نص المنظومة', sum: 'الشرح والأمثلة', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'الشرح', ex: 'الأدلة والأمثلة', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'من القرآن الكريم', hadith: 'من السنة النبوية', poem: 'من الشعر' },
+    noteLbl: 'وجه الدلالة',
+  },
 };
 // ألوان المذاهب الأربعة ثابتة في كل الكتب
 const MADHAB = { 'الحنفية': '1f6f8b', 'المالكية': 'a8741a', 'الشافعية': '0a6e4b', 'الحنابلة': '8a3b5c' };
@@ -352,7 +359,15 @@ async function build(lessonFile, outDir) {
     groups.forEach((g, gi) => {
       frame('matn', groups.length > 1 ? `${BK.sec.matn} (${AR(gi + 1)} من ${AR(groups.length)})` : BK.sec.matn, sn('matn'), BK.sec.matn);
       S(pres.shapes.ROUNDED_RECTANGLE, { x: 0.52, y: 1.32, w: 12.3, h: 5.4, rectRadius: 0.15, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 }, shadow: shadow() });
-      const rh = Math.min(0.74, 5.1 / g.length), pt = 24;
+      // حواشي فروق النسخ للأبيات التي في هذه الشريحة (L.nazmNotes: [{b, t}])
+      const g0 = no, gN = no + g.length - 1;
+      const gn = (L.nazmNotes || []).filter((x) => x.b >= g0 && x.b <= gN);
+      const room = gn.length ? 5.1 - 0.2 - 0.27 * gn.length : 5.1;
+      const rh = Math.min(0.74, room / g.length), pt = 24;
+      if (gn.length) {
+        S(pres.shapes.LINE, { x: 9.8, y: 1.47 + g.length * rh + 0.08, w: 2.6, h: 0, line: { color: C.goldL, width: 1 } });
+        T(gn.map((x) => ({ text: `(${AR(x.b)}) ${x.t}`, options: { breakLine: true } })), { x: 0.75, y: 1.47 + g.length * rh + 0.12, w: 11.6, h: 0.27 * gn.length + 0.1, fontSize: 12, color: '6b5b3e', valign: 'top', margin: 0, lineSpacingMultiple: 1.0 });
+      }
       g.forEach(([a, b], k) => {
         const y = 1.47 + k * rh;
         const num = T(AR(no++), { shape: pres.shapes.OVAL, x: 12.12, y: y + rh / 2 - 0.25, w: 0.5, h: 0.5, fill: { color: C.cream }, line: { color: C.goldL, width: 1 }, color: C.gold, fontSize: 14, bold: true, align: 'center', margin: 0 });
