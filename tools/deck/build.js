@@ -210,7 +210,7 @@ async function build(lessonFile, outDir) {
   function frame(kind, title, secNo, secTitle) {
     newSlide(kind, kind === 'map' ? 'map' : 'light');
     T(AR(secNo), { shape: pres.shapes.STAR_8_POINT, x: 12.08, y: 0.32, w: 0.75, h: 0.75, fill: { color: C.gold }, line: { color: 'ffffff', width: 1 }, color: 'ffffff', fontSize: 18, bold: true, align: 'center', margin: 0 });
-    T(title, { x: 3.4, y: 0.3, w: 8.5, h: 0.82, fontFace: HEAD, fontSize: 32, color: C.dark, bold: true });
+    T(title, { x: 3.4, y: 0.3, w: 8.5, h: 0.82, fontFace: HEAD, fontSize: String(title).length > 32 ? Math.max(22, Math.floor(1024 / String(title).length)) : 32, color: C.dark, bold: true, fit: 'shrink' });
     T(secTitle, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.2, x: 0.5, y: 0.45, w: 2.5, h: 0.48, fill: { color: C.cream }, line: { color: C.goldL, width: 1 }, color: C.dark, fontSize: 14, bold: true, align: 'center' });
     footer(false, secNo);
   }
@@ -363,7 +363,11 @@ async function build(lessonFile, outDir) {
       const g0 = no, gN = no + g.length - 1;
       const gn = (L.nazmNotes || []).filter((x) => x.b >= g0 && x.b <= gN);
       const room = gn.length ? 5.1 - 0.2 - 0.27 * gn.length : 5.1;
-      const rh = Math.min(0.74, room / g.length), pt = 24;
+      const rh = Math.min(0.74, room / g.length);
+      // حجم خط واحد لكل أبيات الدرس: يصغر إن طال أطول شطر حتى لا ينكسر على سطرين (نحو ٢٥ حرفًا تسع ٢٤ نقطة)
+      const bareN = (t) => t.replace(/[\u064B-\u065F\u0670\u0640]/g, '').length;
+      const longest = Math.max(...L.nazm.flat().map(bareN));
+      const pt = Math.max(18, Math.min(24, Math.floor((24 * 24.5) / longest)));
       if (gn.length) {
         S(pres.shapes.LINE, { x: 9.8, y: 1.47 + g.length * rh + 0.08, w: 2.6, h: 0, line: { color: C.goldL, width: 1 } });
         T(gn.map((x) => ({ text: `(${AR(x.b)}) ${x.t}`, options: { breakLine: true } })), { x: 0.75, y: 1.47 + g.length * rh + 0.12, w: 11.6, h: 0.27 * gn.length + 0.1, fontSize: 12, color: '6b5b3e', valign: 'top', margin: 0, lineSpacingMultiple: 1.0 });
