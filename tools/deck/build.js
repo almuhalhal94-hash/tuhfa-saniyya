@@ -60,6 +60,13 @@ const BOOKS = {
     ex: { quran: 'الدليل من القرآن الكريم', hadith: 'الدليل من السنة النبوية', poem: 'شاهد من الشعر العربي' },
     noteLbl: 'وجه الدلالة',
   },
+  waraqat: {
+    name: 'الورقات في أصول الفقه', author: 'لإمام الحرمين أبي المعالي الجويني (ت ٤٧٨هـ)', short: 'الورقات', dir: 'الورقات',
+    sec: { matn: 'نص المتن', sum: 'الشرح والأمثلة', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'الشرح', ex: 'الأمثلة والأدلة', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'من القرآن الكريم', hadith: 'من السنة النبوية', poem: 'من الشعر' },
+    noteLbl: 'وجه الدلالة',
+  },
   bayquniyya: {
     name: 'المنظومة البيقونية في مصطلح الحديث', author: 'لعمر بن محمد البيقوني الدمشقي (ت نحو ١٠٨٠هـ)', short: 'البيقونية', dir: 'البيقونية',
     // التشجير قبل التقويم (اعتمده المعلم ٢٠٢٦-١١-٢٩، وهو الترتيب الافتراضي للمتون القادمة)
@@ -368,7 +375,9 @@ async function build(lessonFile, outDir) {
     const boxW = 12.3, x = 0.52;
     // الحركات لا تأخذ عرضًا، فلا تُحسب في تقدير الطول
     const bare = (s) => s.replace(/\*\*/g, '').replace(/[\u064B-\u065F\u0670]/g, '');
-    const fit = (paras) => [26, 24, 22, 20, 19, 18].find((p) => paras.reduce((h, s) => h + textH(bare(s), boxW - 0.6, p, 1.6) + 0.12, 0) <= 5.2) || 17;
+    // هوامش فروق النسخ (L.hawamish) تُكتب صغيرة أسفل آخر شريحة من المتن، ويُحجز لها مكانها
+    const HW = L.hawamish || [], hwH = HW.length ? HW.reduce((h, t) => h + textH(t, boxW - 0.6, 12, 1.4), 0) + 0.2 : 0;
+    const fit = (paras, last) => [26, 24, 22, 20, 19, 18].find((p) => paras.reduce((h, s) => h + textH(bare(s), boxW - 0.6, p, 1.6) + 0.12, 0) <= 5.2 - (last ? hwH : 0)) || 17;
     // نقسم المتن على أقل عدد من الشرائح يبقى معه الخط مقروءًا (٢٢ لشريحة واحدة، و٢٠ فأكثر لما زاد)
     const M = L.matn, n = M.length;
     const part = (k) => { // أفضل تقسيم متصل إلى k مجموعات يعظّم أصغر خط
@@ -395,7 +404,7 @@ async function build(lessonFile, outDir) {
     }
     groups.forEach((paras, gi) => {
       frame('matn', groups.length > 1 ? `${BK.sec.matn} (${AR(gi + 1)} من ${AR(groups.length)})` : BK.sec.matn, sn('matn'), BK.sec.matn);
-      const pt = fit(paras);
+      const isLast = gi === groups.length - 1, pt = fit(paras, isLast);
       S(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.32, w: boxW, h: 5.4, rectRadius: 0.15, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 }, shadow: shadow() });
       let y = 1.5;
       const ns = paras.map((p) => {
@@ -405,6 +414,11 @@ async function build(lessonFile, outDir) {
         return n;
       });
       ns.forEach((n) => step(fx([n], 'wipe')));
+      if (isLast && HW.length) {
+        S(pres.shapes.LINE, { x: x + 8.5, y: 6.62 - hwH + 0.05, w: 3.5, h: 0, line: { color: C.goldL, width: 1 } });
+        const hn = T(HW.join('\n'), { x: x + 0.3, y: 6.62 - hwH + 0.1, w: boxW - 0.6, h: hwH - 0.1, fontFace: BODY, fontSize: 12, color: C.muted, valign: 'top', lineSpacingMultiple: 1.1 });
+        step(fx([hn], 'fade'));
+      }
     });
   }
 
