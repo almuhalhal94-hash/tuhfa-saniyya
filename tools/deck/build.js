@@ -105,8 +105,8 @@ async function icon(name, color, size = 256) {
 }
 
 // ---------- تقدير ارتفاع النص ----------
-function textH(str, wIn, pt, lh = 1.3) {
-  const cpl = Math.max(8, Math.floor((wIn - 0.2) * 72 / (pt * 0.47)));
+function textH(str, wIn, pt, lh = 1.3, cf = 0.47) {
+  const cpl = Math.max(8, Math.floor((wIn - 0.2) * 72 / (pt * cf)));
   const lines = String(str).split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / cpl)), 0);
   return lines * pt * lh / 72 + 0.16;
 }
@@ -447,7 +447,7 @@ async function build(lessonFile, outDir) {
       const cols = sm.cols || Math.min(n, n === 4 ? 4 : 3);
       const rows = Math.ceil(n / cols);
       const g = 0.25, cw = (12.3 - g * (cols - 1)) / cols, ch = (avail - g * (rows - 1)) / rows;
-      const pt = Math.min(22, ...sm.cards.map((c) => { for (let p = 22; p >= 14; p--) if (textH(c.p.replace(/\*\*/g, ''), cw - 0.45, p, 1.4) + 0.9 <= ch) return p; return 14; }));
+      const pt = Math.min(22, ...sm.cards.map((c) => { for (let p = 22; p >= 14; p--) if (textH(c.p.replace(/\*\*/g, ''), cw - 0.45, p, 1.4) + 0.9 + (c.h.length * (p + 5) * 0.5 / 72 > cw - 0.4 ? (p + 5) * 1.2 / 72 : 0) <= ch) return p; console.warn('⚠ فيض محتمل في: ' + sm.title + ' — ' + c.h); return 14; }));
       sm.cards.forEach((c, i) => {
         const r = Math.floor(i / cols), k = i % cols;
         const x = 12.82 - (k + 1) * cw - k * g, yy = y + r * (ch + g);
@@ -464,7 +464,7 @@ async function build(lessonFile, outDir) {
     if (sm.rows) {
       const n = sm.rows.length, g = 0.14;
       const rh = Math.min(1.25, (avail - g * (n - 1)) / n);
-      const pt = Math.min(22, ...sm.rows.map((r) => { for (let p = 22; p >= 14; p--) if (textH(r.h + ': ' + r.p.replace(/\*\*/g, ''), 10.9, p, 1.3) <= rh) return p; return 14; }));
+      const pt = Math.min(22, ...sm.rows.map((r) => { const t = r.h + ': ' + r.p.replace(/\*\*/g, ''); for (let p = 22; p >= 14; p--) if (textH(t, 10.9, p, 1.5, 0.62) <= rh) return p; console.warn('⚠ فيض محتمل في: ' + sm.title + ' — ' + r.h); return 14; }));
       sm.rows.forEach((r, i) => {
         const yy = y + i * (rh + g);
         const col = (sm.madhab && MADHAB[r.h]) || BRANCH[((sm.colorBase || 0) + (sm.oneColor ? 0 : i)) % BRANCH.length];
