@@ -196,7 +196,8 @@ async function build(lessonFile, outDir) {
     cur.m.links[o] = AGENDA; cur.m.links[i] = AGENDA;
   }
   function footer(dark, secNo) {
-    T(`${LBL} · ${L.title}  |  ${BK.short}`, { x: 8.2, y: 6.88, w: 4.65, h: 0.36, fontSize: 11, color: dark ? 'cfe3d8' : C.muted, valign: 'middle' });
+    const ft = `${LBL} · ${L.foot || L.title}  |  ${BK.short}`;
+    T(ft, { x: 8.2, y: 6.88, w: 4.65, h: 0.36, fontSize: ft.length > 56 ? 8.5 : ft.length > 46 ? 9.5 : 11, color: dark ? 'cfe3d8' : C.muted, valign: 'middle' });
     homeButton(dark);
     // نجوم الأقسام: الحالي ممتلئ، والباقي مفرّغ، وكلها روابط
     const d = 0.36, g = 0.14, x0 = W / 2 + (SECTIONS.length * d + (SECTIONS.length - 1) * g) / 2 - d;

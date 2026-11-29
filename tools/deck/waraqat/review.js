@@ -39,6 +39,8 @@ tr:nth-child(even) td{background:#fffaf0}
 .les h3{font-family:Amiri;font-size:17px;color:#fff;background:#0a6e4b;border-radius:6px;padding:2px 12px;margin:10px 0 4px}
 .p{display:flex;gap:8px;margin:2px 0}
 .p .k{color:#b8862b;font-weight:700;min-width:24px;font-family:Tajawal;font-size:12px;padding-top:6px}
+.hm{color:#0a6e4b;font-family:Tajawal;font-weight:700;font-size:12px}
+.hw{border-top:1px solid #e9b44c;margin:4px 0 0 40%;padding-top:3px;font-size:10.5px;color:#5a5a4a;line-height:1.6}
 .foot{text-align:center;color:#b8862b;font-family:Amiri;font-size:16px;margin-top:18px}
 ul{margin:4px 0;padding-right:18px}
 `;
@@ -90,20 +92,18 @@ ${VARIANTS.map((v) => `<tr><td class="n">${AR(v.d)}</td><td class="m" style="fon
 
 // ---------- المتن للمراجعة ----------
 let k = 0;
-const matn = page('متن الورقات للمراجعة', `
-<h1>الورقات — النص المعتمد للمراجعة</h1>
-<div class="sub">لإمام الحرمين الجويني (ت ٤٧٨هـ) — مقابَل على نسخة د. عبد اللطيف العبد وشروح المحلي والحطاب والمارديني، مقسّمًا على الدروس المقترحة</div>
-${LESSONS.map((l) => `<div class="les"><h3>الدرس ${AR(l.n)}: ${l.title}</h3>${l.matn.map((p) => `<div class="p"><span class="k">${AR(++k)}</span><div class="m">${ayah(p)}</div></div>`).join('')}</div>`).join('')}
-<h2>فروق النسخ (القراءة المثبتة وما في غيرها)</h2>
-<table><tr><th class="n">الدرس</th><th>المثبت</th><th>في نسخة أخرى</th><th>سبب الاختيار</th></tr>
-${VARIANTS.map((v) => `<tr><td class="n">${AR(v.d)}</td><td class="m" style="font-size:14px;line-height:1.7">${v.use}</td><td>${v.alt}</td><td>${v.why}</td></tr>`).join('')}</table>
+const mk = (s) => s.replace(/\*\*(\([٠-٩]+\))\*\*/g, '<span class="hm">$1</span>');
+const matn = page('متن الورقات', `
+<h1>الورقات — النص المعتمد</h1>
+<div class="sub">لإمام الحرمين الجويني (ت ٤٧٨هـ) — بلفظ المتن في «شرح الورقات» للشيخ عبد الله الفوزان، مقابَلًا على نسخة د. عبد اللطيف العبد وشروح المحلي والحطاب والمارديني، وفروق النسخ في الهوامش</div>
+${LESSONS.map((l) => `<div class="les"><h3>الدرس ${AR(l.n)}: ${l.title}</h3>${l.matn.map((p) => `<div class="p"><span class="k">${AR(++k)}</span><div class="m">${mk(ayah(p))}</div></div>`).join('')}${(l.hw || []).length ? `<div class="hw">${l.hw.map((h) => `<div>${esc(h)}</div>`).join('')}</div>` : ''}</div>`).join('')}
 <div class="foot">والحمد لله رب العالمين</div>`);
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const b = await chromium.launch();
   const pg = await b.newPage();
-  for (const [html, name] of [[plan, 'خطة-الورقات-للاعتماد.pdf'], [matn, 'متن الورقات للمراجعة.pdf']]) {
+  for (const [html, name] of (process.argv[2] === '--plan' ? [[plan, 'خطة-الورقات-للاعتماد.pdf']] : []).concat([[matn, 'متن الورقات.pdf']])) {
     await pg.setContent(html, { waitUntil: 'load' });
     await pg.evaluate(() => document.fonts.ready);
     await pg.pdf({ path: path.join(OUT, name), format: 'A4', printBackground: true, preferCSSPageSize: true });
