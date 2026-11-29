@@ -463,10 +463,20 @@ async function build(lessonFile, outDir) {
     }
     if (sm.rows) {
       const n = sm.rows.length, g = 0.14;
-      const rh = Math.min(1.25, (avail - g * (n - 1)) / n);
-      const pt = Math.min(22, ...sm.rows.map((r) => { const t = r.h + ': ' + r.p.replace(/\*\*/g, ''); for (let p = 22; p >= 14; p--) if (textH(t, 10.9, p, 1.5, 0.62) <= rh) return p; console.warn('⚠ فيض محتمل في: ' + sm.title + ' — ' + r.h); return 14; }));
+      // ارتفاع كل صف بحسب طول نصه، وأكبر خط يتسع له المجموع
+      const txt = sm.rows.map((r) => r.h + ': ' + r.p.replace(/\*\*/g, ''));
+      const room = avail - g * (n - 1);
+      let pt = 14, hs = null;
+      for (let p = 22; p >= 14; p--) {
+        const need = txt.map((t) => Math.max(0.62, textH(t, 10.9, p, 1.35, 0.6)));
+        if (need.reduce((x, y) => x + y, 0) <= room) { pt = p; hs = need; break; }
+      }
+      if (!hs) { hs = txt.map((t) => Math.max(0.62, textH(t, 10.9, 14, 1.35, 0.6))); console.warn('⚠ فيض محتمل في: ' + sm.title); }
+      const extra = Math.max(0, Math.min(1.25 * n, room) - hs.reduce((x, y) => x + y, 0)) / n;
+      hs = hs.map((h) => Math.min(h + extra, Math.max(h, 1.25)));
+      const ys = hs.map((_, i) => y + hs.slice(0, i).reduce((x, z) => x + z + g, 0));
       sm.rows.forEach((r, i) => {
-        const yy = y + i * (rh + g);
+        const yy = ys[i], rh = hs[i];
         const col = (sm.madhab && MADHAB[r.h]) || BRANCH[((sm.colorBase || 0) + (sm.oneColor ? 0 : i)) % BRANCH.length];
         const num = T(sm.madhab ? '◆' : AR(i + 1), { shape: pres.shapes.OVAL, x: 12.2, y: yy + rh / 2 - 0.3, w: 0.6, h: 0.6, fill: { color: col }, line: { color: 'ffffff', width: 1 }, color: 'ffffff', fontSize: 18, bold: true, align: 'center', margin: 0 });
         const box = T([
