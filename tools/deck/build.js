@@ -68,6 +68,13 @@ const BOOKS = {
     ex: { quran: 'من القرآن الكريم', hadith: 'مثال من الحديث', poem: 'من الشعر' },
     noteLbl: 'وجه التمثيل',
   },
+  imriti: {
+    name: 'نظم الورقات في أصول الفقه', author: 'لشرف الدين يحيى العمريطي (ت بعد ٩٨٩هـ)', short: 'نظم الورقات', dir: 'نظم-الورقات',
+    sec: { matn: 'نص المنظومة', sum: 'الشرح والأمثلة', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'الشرح', ex: 'الأدلة والأمثلة', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'من القرآن الكريم', hadith: 'من السنة النبوية', poem: 'من الشعر' },
+    noteLbl: 'وجه الدلالة',
+  },
 };
 // ألوان المذاهب الأربعة ثابتة في كل الكتب
 const MADHAB = { 'الحنفية': '1f6f8b', 'المالكية': 'a8741a', 'الشافعية': '0a6e4b', 'الحنابلة': '8a3b5c' };
@@ -98,8 +105,8 @@ async function icon(name, color, size = 256) {
 }
 
 // ---------- تقدير ارتفاع النص ----------
-function textH(str, wIn, pt, lh = 1.3) {
-  const cpl = Math.max(8, Math.floor((wIn - 0.2) * 72 / (pt * 0.47)));
+function textH(str, wIn, pt, lh = 1.3, cf = 0.47) {
+  const cpl = Math.max(8, Math.floor((wIn - 0.2) * 72 / (pt * cf)));
   const lines = String(str).split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / cpl)), 0);
   return lines * pt * lh / 72 + 0.16;
 }
@@ -203,7 +210,7 @@ async function build(lessonFile, outDir) {
   function frame(kind, title, secNo, secTitle) {
     newSlide(kind, kind === 'map' ? 'map' : 'light');
     T(AR(secNo), { shape: pres.shapes.STAR_8_POINT, x: 12.08, y: 0.32, w: 0.75, h: 0.75, fill: { color: C.gold }, line: { color: 'ffffff', width: 1 }, color: 'ffffff', fontSize: 18, bold: true, align: 'center', margin: 0 });
-    T(title, { x: 3.4, y: 0.3, w: 8.5, h: 0.82, fontFace: HEAD, fontSize: 32, color: C.dark, bold: true });
+    T(title, { x: 3.4, y: 0.3, w: 8.5, h: 0.82, fontFace: HEAD, fontSize: String(title).length > 32 ? Math.max(22, Math.floor(1024 / String(title).length)) : 32, color: C.dark, bold: true, fit: 'shrink' });
     T(secTitle, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.2, x: 0.5, y: 0.45, w: 2.5, h: 0.48, fill: { color: C.cream }, line: { color: C.goldL, width: 1 }, color: C.dark, fontSize: 14, bold: true, align: 'center' });
     footer(false, secNo);
   }
@@ -352,7 +359,19 @@ async function build(lessonFile, outDir) {
     groups.forEach((g, gi) => {
       frame('matn', groups.length > 1 ? `${BK.sec.matn} (${AR(gi + 1)} من ${AR(groups.length)})` : BK.sec.matn, sn('matn'), BK.sec.matn);
       S(pres.shapes.ROUNDED_RECTANGLE, { x: 0.52, y: 1.32, w: 12.3, h: 5.4, rectRadius: 0.15, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 }, shadow: shadow() });
-      const rh = Math.min(0.74, 5.1 / g.length), pt = 24;
+      // حواشي فروق النسخ للأبيات التي في هذه الشريحة (L.nazmNotes: [{b, t}])
+      const g0 = no, gN = no + g.length - 1;
+      const gn = (L.nazmNotes || []).filter((x) => x.b >= g0 && x.b <= gN);
+      const room = gn.length ? 5.1 - 0.2 - 0.27 * gn.length : 5.1;
+      const rh = Math.min(0.74, room / g.length);
+      // حجم خط واحد لكل أبيات الدرس: يصغر إن طال أطول شطر حتى لا ينكسر على سطرين (نحو ٢٥ حرفًا تسع ٢٤ نقطة)
+      const bareN = (t) => t.replace(/[\u064B-\u065F\u0670\u0640]/g, '').length;
+      const longest = Math.max(...L.nazm.flat().map(bareN));
+      const pt = Math.max(18, Math.min(24, Math.floor((24 * 24.5) / longest)));
+      if (gn.length) {
+        S(pres.shapes.LINE, { x: 9.8, y: 1.47 + g.length * rh + 0.08, w: 2.6, h: 0, line: { color: C.goldL, width: 1 } });
+        T(gn.map((x) => ({ text: `(${AR(x.b)}) ${x.t}`, options: { breakLine: true } })), { x: 0.75, y: 1.47 + g.length * rh + 0.12, w: 11.6, h: 0.27 * gn.length + 0.1, fontSize: 12, color: '6b5b3e', valign: 'top', margin: 0, lineSpacingMultiple: 1.0 });
+      }
       g.forEach(([a, b], k) => {
         const y = 1.47 + k * rh;
         const num = T(AR(no++), { shape: pres.shapes.OVAL, x: 12.12, y: y + rh / 2 - 0.25, w: 0.5, h: 0.5, fill: { color: C.cream }, line: { color: C.goldL, width: 1 }, color: C.gold, fontSize: 14, bold: true, align: 'center', margin: 0 });
@@ -428,7 +447,7 @@ async function build(lessonFile, outDir) {
       const cols = sm.cols || Math.min(n, n === 4 ? 4 : 3);
       const rows = Math.ceil(n / cols);
       const g = 0.25, cw = (12.3 - g * (cols - 1)) / cols, ch = (avail - g * (rows - 1)) / rows;
-      const pt = Math.min(22, ...sm.cards.map((c) => { for (let p = 22; p >= 14; p--) if (textH(c.p.replace(/\*\*/g, ''), cw - 0.45, p, 1.4) + 0.9 <= ch) return p; return 14; }));
+      const pt = Math.min(22, ...sm.cards.map((c) => { for (let p = 22; p >= 14; p--) if (textH(c.p.replace(/\*\*/g, ''), cw - 0.45, p, 1.4) + 0.9 + (c.h.length * (p + 5) * 0.5 / 72 > cw - 0.4 ? (p + 5) * 1.2 / 72 : 0) <= ch) return p; console.warn('⚠ فيض محتمل في: ' + sm.title + ' — ' + c.h); return 14; }));
       sm.cards.forEach((c, i) => {
         const r = Math.floor(i / cols), k = i % cols;
         const x = 12.82 - (k + 1) * cw - k * g, yy = y + r * (ch + g);
@@ -444,10 +463,20 @@ async function build(lessonFile, outDir) {
     }
     if (sm.rows) {
       const n = sm.rows.length, g = 0.14;
-      const rh = Math.min(1.25, (avail - g * (n - 1)) / n);
-      const pt = Math.min(22, ...sm.rows.map((r) => { for (let p = 22; p >= 14; p--) if (textH(r.h + ': ' + r.p.replace(/\*\*/g, ''), 10.9, p, 1.3) <= rh) return p; return 14; }));
+      // ارتفاع كل صف بحسب طول نصه، وأكبر خط يتسع له المجموع
+      const txt = sm.rows.map((r) => r.h + ': ' + r.p.replace(/\*\*/g, ''));
+      const room = avail - g * (n - 1);
+      let pt = 14, hs = null;
+      for (let p = 22; p >= 14; p--) {
+        const need = txt.map((t) => Math.max(0.62, textH(t, 10.9, p, 1.35, 0.6)));
+        if (need.reduce((x, y) => x + y, 0) <= room) { pt = p; hs = need; break; }
+      }
+      if (!hs) { hs = txt.map((t) => Math.max(0.62, textH(t, 10.9, 14, 1.35, 0.6))); console.warn('⚠ فيض محتمل في: ' + sm.title); }
+      const extra = Math.max(0, Math.min(1.25 * n, room) - hs.reduce((x, y) => x + y, 0)) / n;
+      hs = hs.map((h) => Math.min(h + extra, Math.max(h, 1.25)));
+      const ys = hs.map((_, i) => y + hs.slice(0, i).reduce((x, z) => x + z + g, 0));
       sm.rows.forEach((r, i) => {
-        const yy = y + i * (rh + g);
+        const yy = ys[i], rh = hs[i];
         const col = (sm.madhab && MADHAB[r.h]) || BRANCH[((sm.colorBase || 0) + (sm.oneColor ? 0 : i)) % BRANCH.length];
         const num = T(sm.madhab ? '◆' : AR(i + 1), { shape: pres.shapes.OVAL, x: 12.2, y: yy + rh / 2 - 0.3, w: 0.6, h: 0.6, fill: { color: col }, line: { color: 'ffffff', width: 1 }, color: 'ffffff', fontSize: 18, bold: true, align: 'center', margin: 0 });
         const box = T([
@@ -486,12 +515,13 @@ async function build(lessonFile, outDir) {
       img = await assets.text(`${ex.poem[0]}          ${ex.poem[1]}`, { font: 'Amiri', size: 34, color: '#053524', maxW: 11.6, lh: 1.7 });
       ref = ex.poet;
     }
-    const scale = Math.min(1.35, 1.45 / img.h, 11.4 / img.w);
+    const scale = Math.min(1.35, 1.45 / img.h, 10.9 / img.w); // لا يتجاوز العرض موضع الأيقونة
     const iw = img.w * scale, ih = img.h * scale;
     const plate = S(pres.shapes.ROUNDED_RECTANGLE, { x: 0.52, y: 1.28, w: 12.3, h: ih + 0.62, rectRadius: 0.14, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 } });
     const pic = I({ path: img.path, x: (W - iw) / 2, y: 1.33, w: iw, h: ih, altText: ex.quran ? ayah(ex.quran, ex.words).text : (ex.hadith || ex.poem.join(' ')) });
     const ic = I({ data: ICON[kind], x: 12.25, y: 1.36, w: 0.4, h: 0.4 });
-    const rf = T(`${ref}${ex.shahid ? '  —  الشاهد: ' + ex.shahid : ''}`, { x: 0.7, y: 1.33 + ih + 0.02, w: 11.95, h: 0.5, fontSize: 14, color: C.gold, bold: true, align: 'center' });
+    const rfTxt = `${ref}${ex.shahid ? '  —  الشاهد: ' + ex.shahid : ''}`;
+    const rf = T(rfTxt, { x: 0.7, y: 1.33 + ih + 0.02, w: 11.95, h: 0.5, fontSize: rfTxt.length > 135 ? 11 : rfTxt.length > 110 ? 12.5 : 14, fit: 'shrink', color: C.gold, bold: true, align: 'center' });
     void plate; void ic;
     step([...fx([pic], 'fade'), ...fx([rf], 'fade', 300)], { auto: true });
     if (ex.note) {

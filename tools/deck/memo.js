@@ -20,6 +20,8 @@ const BOOKS = {
     sec: { matn: ['اقرأ المتن', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'مدخل الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   bayquniyya: { hadithLead: '', name: 'المنظومة البيقونية في مصطلح الحديث', short: 'البيقونية', dir: 'البيقونية', lessons: 'bayquniyya', subject: 'في مصطلح الحديث', unit: 'درسًا', noteLbl: 'وجه التمثيل',
     sec: { matn: ['اقرأ المنظومة', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأمثلة', 'أمثلة حديثية بمصادرها'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
+  imriti: { hadithLead: '', name: 'نظم الورقات في أصول الفقه', short: 'نظم الورقات', dir: 'نظم-الورقات', lessons: 'imriti', subject: 'في أصول الفقه', unit: 'درسًا', noteLbl: 'وجه الدلالة',
+    sec: { matn: ['اقرأ المنظومة', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
 };
 const MADHAB = { 'الحنفية': '#1f6f8b', 'المالكية': '#a8741a', 'الشافعية': '#0a6e4b', 'الحنابلة': '#8a3b5c' };
 const bookArg = process.argv.indexOf('--book');
@@ -48,7 +50,7 @@ function plan(L) {
   return {
     no: L.no, title: L.title, part: L.part, label: L.label || `الدرس ${AR(L.no)}`, comprehensive: L.comprehensive,
     goals: lite ? lite.goals : L.goals || (L.summary || []).map((s) => strip(s.title)),
-    matn: L.matn || [], nazm: L.nazm, nazmFrom: L.nazmFrom || 1, masail: L.masail || [], sections: lite ? lite.sections : (L.summary || []), examples, legend, map: L.map, quiz,
+    matn: L.matn || [], nazm: L.nazm, nazmFrom: L.nazmFrom || 1, nazmNotes: L.nazmNotes || [], masail: L.masail || [], sections: lite ? lite.sections : (L.summary || []), examples, legend, map: L.map, quiz,
   };
 }
 const KIND = (t) => (/^فعل/.test(t) ? 'v' : /^(حرف|جار ومجرور)/.test(t) ? 'h' : 'n');
@@ -87,6 +89,7 @@ function htmlBody(P, solved) {
   sectionList(P).forEach((key, i) => {
     const n = i + 1;
     if (key === 'matn') sec(n, key, P.nazm ? `<div class="matn nazm">${P.nazm.map((b, j) => `<div class="bt"><i>${AR(P.nazmFrom + j)}</i><span>${esc(b[0])}</span><span>${esc(b[1])}</span></div>`).join('')}</div>`
+      + (P.nazmNotes.length ? `<div class="hm">${P.nazmNotes.map((x) => `<p>(${AR(x.b)}) ${esc(x.t)}</p>`).join('')}</div>` : '')
       : `<div class="matn">${P.matn.map((p) => `<p>${md(p)}</p>`).join('')}</div>`, 'keep');
     if (key === 'sum') sec(n, key, P.sections.map((s) => {
       let h = `<div class="blk"><h3>${esc(s.title)}</h3>`;
@@ -246,6 +249,7 @@ table.sort{width:calc(100% - 9mm);margin-right:9mm;border-collapse:collapse;font
 .nazm{padding:2mm 5mm}.nazm .bt{display:grid;grid-template-columns:7mm 1fr 1fr;gap:4mm;align-items:center;border-bottom:1px dashed #eadfbe;padding:.6mm 0;font-weight:700;color:#053524}
 .nazm .bt:last-child{border:0}.nazm .bt i{font-style:normal;font-family:Tajawal;font-size:8.5pt;color:#a8741a;background:#fff2c8;border-radius:50%;width:6mm;height:6mm;display:grid;place-items:center}
 .nazm .bt span{text-align:center}
+.hm{border-top:1px solid #d9c48f;margin:1.5mm 5mm 0;padding-top:1mm;font-size:8.5pt;color:#6b5b3e;width:60%}.hm p{margin:.3mm 0}
 .rows.mz .row>b{background:var(--k);color:#fff;border-radius:2mm;text-align:center;align-self:start;padding:.3mm 0}
 .dl{width:100%;text-align:right;margin-top:2mm;border-top:1px dashed #dde5e1;padding-top:1.5mm;font-size:10.3pt}.dl b{color:#a8741a}
 .ms{border:1.5px solid #e2e8e5;border-radius:3.5mm;padding:2.5mm 3.5mm;break-inside:avoid}
@@ -339,6 +343,7 @@ function docxBody(P, solved, img) {
         cell([Pp([R(AR(P.nazmFrom + j), { bold: true, size: 9, color: '#a8741a' })], { center: true, after: 0 })], { w: ws[0], mt: 30, mb: 30 }),
         ...[0, 1].map((c) => cell([Pp([R(b[c], { font: FN.amiri, bold: true, size: 13.5, color: '#053524' })], { center: true, after: 0 })], { w: ws[c + 1], mt: 30, mb: 30 })),
       ] })), ws, { borders: { ...NOBORDERS, top: B('#ecdcb0', 8), bottom: B('#ecdcb0', 8), left: B('#ecdcb0', 8), right: B('#b8862b', 30), insideHorizontal: B('#eadfbe', 4, D.BorderStyle.DASHED) } }));
+      P.nazmNotes.forEach((x, k) => body.push(Pp([R(`(${AR(x.b)}) ${x.t}`, { size: 8.5, color: '#6b5b3e' })], { after: 0, before: k ? 0 : 60 })));
       body.push(gap());
     } else if (key === 'matn') {
       body.push(box(P.matn.map((p) => Pp(MR(p, { font: FN.amiri, size: 14 }, '#0a6e4b'), { both: true, after: 60, line: 400 })),
