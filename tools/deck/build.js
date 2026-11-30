@@ -397,9 +397,11 @@ async function build(lessonFile, outDir) {
     // هوامش فروق النسخ (L.hawamish) تُكتب صغيرة أسفل آخر شريحة من المتن، ويُحجز لها مكانها
     // كل هامش يظهر في الشريحة التي فيها علامته «(n)»، ويُحجز له مكانه عند تقدير حجم الخط
     const HW = L.hawamish || [];
-    const hwOf = (paras) => HW.filter((t) => { const m = t.match(/^\(([٠-٩0-9]+)\)/); return m && paras.some((p) => p.includes(`(${m[1]})`)); });
+    const boldMk = L.matn.some((p) => /\*\*\([٠-٩0-9]+\)\*\*/.test(p)); // علامات الحواشي بالأسود لا تختلط بأرقام الآيات
+    const hwOf = (paras) => HW.filter((t) => { const m = t.match(/^\(([٠-٩0-9]+)\)/); return m && paras.some((p) => p.includes(boldMk ? `**(${m[1]})**` : `(${m[1]})`)); });
     const hwHOf = (paras) => { const h = hwOf(paras); return h.length ? h.reduce((a, t) => a + textH(t, boxW - 0.6, 12, 1.25), 0) + 0.25 : 0; };
-    const fit = (paras) => [26, 24, 22, 20, 19, 18].find((p) => paras.reduce((h, s) => h + textH(bare(s), boxW - 0.6, p, 1.6) + 0.12, 0) <= 5.2 - hwHOf(paras)) || 17;
+    const needH = (paras, p) => paras.reduce((h, s) => h + textH(bare(s), boxW - 0.6, p, 1.6) + 0.12, 0);
+    const fit = (paras) => { const av = 5.2 - hwHOf(paras); const f = [26, 24, 22, 20, 19, 18].find((p) => needH(paras, p) <= av); return f || (17 - Math.max(0, needH(paras, 17) - av)); }; // ما لا يتسع يُعاقَب بقدر فيضه
     // نقسم المتن على أقل عدد من الشرائح يبقى معه الخط مقروءًا (٢٢ لشريحة واحدة، و٢٠ فأكثر لما زاد)
     const M = L.matn, n = M.length;
     const part = (k) => { // أفضل تقسيم متصل إلى k مجموعات يعظّم أصغر خط
@@ -421,12 +423,12 @@ async function build(lessonFile, outDir) {
     let groups = [M];
     if (fit(M) < 22 && n > 1) {
       let pick = null;
-      for (let k = 2; k <= Math.min(n, 6); k++) { const r = part(k); if (r && (!pick || r[0] > pick[0])) pick = r; if (r && r[0] >= 20) { pick = r; break; } }
+      for (let k = 2; k <= Math.min(n, 8); k++) { const r = part(k); if (r && (!pick || r[0] > pick[0])) pick = r; if (r && r[0] >= 20) { pick = r; break; } }
       if (pick) groups = pick[1];
     }
     groups.forEach((paras, gi) => {
       frame('matn', groups.length > 1 ? `${BK.sec.matn} (${AR(gi + 1)} من ${AR(groups.length)})` : BK.sec.matn, sn('matn'), BK.sec.matn);
-      const pt = fit(paras), gHW = hwOf(paras), hwH = hwHOf(paras);
+      const pt = Math.max(15, Math.floor(fit(paras))), gHW = hwOf(paras), hwH = hwHOf(paras);
       S(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.32, w: boxW, h: 5.4, rectRadius: 0.15, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 }, shadow: shadow() });
       let y = 1.5;
       const ns = paras.map((p) => {
