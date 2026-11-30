@@ -67,6 +67,14 @@ const BOOKS = {
     ex: { quran: 'من القرآن الكريم', hadith: 'من السنة النبوية', poem: 'من الشعر' },
     noteLbl: 'وجه الدلالة',
   },
+  aqida: {
+    name: 'العقيدة سؤال وجواب', author: 'جمع وترتيب الشيخ حماد بن شملان الظفيري، وتقديم الشيخ صالح بن سعد السحيمي', short: 'العقيدة سؤال وجواب', dir: 'العقيدة-سؤال-وجواب',
+    // التشجير قبل التقويم (الترتيب المعتمد للمتون الجديدة)
+    sec: { matn: 'نص الكتاب', sum: 'الشرح والأدلة', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'الشرح', ex: 'الأدلة', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'الدليل من القرآن الكريم', hadith: 'الدليل من السنة النبوية', poem: 'من الشعر' },
+    noteLbl: 'وجه الدلالة',
+  },
   bayquniyya: {
     name: 'المنظومة البيقونية في مصطلح الحديث', author: 'لعمر بن محمد البيقوني الدمشقي (ت نحو ١٠٨٠هـ)', short: 'البيقونية', dir: 'البيقونية',
     // التشجير قبل التقويم (اعتمده المعلم ٢٠٢٦-١١-٢٩، وهو الترتيب الافتراضي للمتون القادمة)
@@ -386,11 +394,13 @@ async function build(lessonFile, outDir) {
     const M = L.matn, n = M.length;
     const part = (k) => { // أفضل تقسيم متصل إلى k مجموعات يعظّم أصغر خط
       const F = (i, j) => fit(M.slice(i, j));
-      let best = Array.from({ length: n + 1 }, (_, i) => (i ? [F(0, i), [0]] : null));
+      // L.qa: المتن أزواج (سؤال ثم جواب) فلا يُقطع بين السؤال وجوابه
+      const ok = (i) => !L.qa || i % 2 === 0;
+      let best = Array.from({ length: n + 1 }, (_, i) => (i && ok(i) ? [F(0, i), [0]] : null));
       for (let g = 2; g <= k; g++) {
         const nb = Array(n + 1).fill(null);
         for (let i = g; i <= n; i++) for (let j = g - 1; j < i; j++) {
-          if (!best[j]) continue;
+          if (!best[j] || !ok(i)) continue;
           const p = Math.min(best[j][0], F(j, i));
           if (!nb[i] || p > nb[i][0]) nb[i] = [p, [...best[j][1], j]];
         }
