@@ -18,6 +18,8 @@ const BOOKS = {
     sec: { matn: ['اقرأ المتن', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الشواهد', 'شواهد معربة'], map: ['التشجير', 'مدخل الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   akhsar: { name: 'أخصر المختصرات', short: 'أخصر المختصرات', dir: 'أخصر-المختصرات', lessons: 'akhsar', subject: 'في الفقه الحنبلي', unit: 'درسًا', mapFirst: true, noteLbl: 'وجه الدلالة',
     sec: { matn: ['اقرأ المتن', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'مدخل الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
+  shurut: { hadithLead: '', name: 'مختصر شروط الصلاة وأركانها وواجباتها', short: 'شروط الصلاة', dir: 'مختصر-شروط-الصلاة', lessons: 'shurut', subject: 'في الفقه', unit: 'دروس', noteLbl: 'وجه الدلالة',
+    sec: { matn: ['اقرأ المتن', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   waraqat: { hadithLead: '', name: 'الورقات في أصول الفقه', short: 'الورقات', dir: 'الورقات', lessons: 'waraqat', subject: 'في أصول الفقه', unit: 'درسًا', noteLbl: 'وجه الدلالة',
     sec: { matn: ['اقرأ المتن', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأمثلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   bayquniyya: { hadithLead: '', name: 'المنظومة البيقونية في مصطلح الحديث', short: 'البيقونية', dir: 'البيقونية', lessons: 'bayquniyya', subject: 'في مصطلح الحديث', unit: 'درسًا', noteLbl: 'وجه التمثيل',
@@ -50,7 +52,7 @@ function plan(L) {
   return {
     no: L.no, title: L.title, part: L.part, label: L.label || `الدرس ${AR(L.no)}`, comprehensive: L.comprehensive,
     goals: lite ? lite.goals : L.goals || (L.summary || []).map((s) => strip(s.title)),
-    matn: L.matn || [], hawamish: L.hawamish || [], nazm: L.nazm, nazmFrom: L.nazmFrom || 1, masail: L.masail || [], sections: lite ? lite.sections : (L.summary || []), examples, legend, map: L.map, quiz,
+    matn: L.matn || [], hawamish: L.hawamish || [], nazm: L.nazm, nazmFrom: L.nazmFrom || 1, masail: L.masail || [], sections: lite ? lite.sections : (L.summary || []), examples, legend, map: L.map || (L.maps && L.maps[0].map), quiz,
   };
 }
 const KIND = (t) => (/^فعل/.test(t) ? 'v' : /^(حرف|جار ومجرور)/.test(t) ? 'h' : 'n');
