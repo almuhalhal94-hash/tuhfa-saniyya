@@ -60,6 +60,13 @@ const BOOKS = {
     ex: { quran: 'الدليل من القرآن الكريم', hadith: 'الدليل من السنة النبوية', poem: 'شاهد من الشعر العربي' },
     noteLbl: 'وجه الدلالة',
   },
+  waraqat: {
+    name: 'الورقات في أصول الفقه', author: 'لإمام الحرمين أبي المعالي الجويني (ت ٤٧٨هـ)', short: 'الورقات', dir: 'الورقات',
+    sec: { matn: 'نص المتن', sum: 'الشرح والأمثلة', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'الشرح', ex: 'الأمثلة والأدلة', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'من القرآن الكريم', hadith: 'من السنة النبوية', poem: 'من الشعر' },
+    noteLbl: 'وجه الدلالة',
+  },
   bayquniyya: {
     name: 'المنظومة البيقونية في مصطلح الحديث', author: 'لعمر بن محمد البيقوني الدمشقي (ت نحو ١٠٨٠هـ)', short: 'البيقونية', dir: 'البيقونية',
     // التشجير قبل التقويم (اعتمده المعلم ٢٠٢٦-١١-٢٩، وهو الترتيب الافتراضي للمتون القادمة)
@@ -196,7 +203,8 @@ async function build(lessonFile, outDir) {
     cur.m.links[o] = AGENDA; cur.m.links[i] = AGENDA;
   }
   function footer(dark, secNo) {
-    T(`${LBL} · ${L.title}  |  ${BK.short}`, { x: 8.2, y: 6.88, w: 4.65, h: 0.36, fontSize: 11, color: dark ? 'cfe3d8' : C.muted, valign: 'middle' });
+    const ft = `${LBL} · ${L.foot || L.title}  |  ${BK.short}`;
+    T(ft, { x: 8.2, y: 6.88, w: 4.65, h: 0.36, fontSize: ft.length > 56 ? 8.5 : ft.length > 46 ? 9.5 : 11, color: dark ? 'cfe3d8' : C.muted, valign: 'middle' });
     homeButton(dark);
     // نجوم الأقسام: الحالي ممتلئ، والباقي مفرّغ، وكلها روابط
     const d = 0.36, g = 0.14, x0 = W / 2 + (SECTIONS.length * d + (SECTIONS.length - 1) * g) / 2 - d;
@@ -387,7 +395,12 @@ async function build(lessonFile, outDir) {
     const boxW = 12.3, x = 0.52;
     // الحركات لا تأخذ عرضًا، فلا تُحسب في تقدير الطول
     const bare = (s) => s.replace(/\*\*/g, '').replace(/[\u064B-\u065F\u0670]/g, '');
-    const fit = (paras) => [26, 24, 22, 20, 19, 18].find((p) => paras.reduce((h, s) => h + textH(bare(s), boxW - 0.6, p, 1.6) + 0.12, 0) <= 5.2) || 17;
+    // هوامش فروق النسخ (L.hawamish) تُكتب صغيرة أسفل آخر شريحة من المتن، ويُحجز لها مكانها
+    // كل هامش يظهر في الشريحة التي فيها علامته «(n)»، ويُحجز له مكانه عند تقدير حجم الخط
+    const HW = L.hawamish || [];
+    const hwOf = (paras) => HW.filter((t) => { const m = t.match(/^\(([٠-٩0-9]+)\)/); return m && paras.some((p) => p.includes(`(${m[1]})`)); });
+    const hwHOf = (paras) => { const h = hwOf(paras); return h.length ? h.reduce((a, t) => a + textH(t, boxW - 0.6, 12, 1.25), 0) + 0.25 : 0; };
+    const fit = (paras) => [26, 24, 22, 20, 19, 18].find((p) => paras.reduce((h, s) => h + textH(bare(s), boxW - 0.6, p, 1.6) + 0.12, 0) <= 5.2 - hwHOf(paras)) || 17;
     // نقسم المتن على أقل عدد من الشرائح يبقى معه الخط مقروءًا (٢٢ لشريحة واحدة، و٢٠ فأكثر لما زاد)
     const M = L.matn, n = M.length;
     const part = (k) => { // أفضل تقسيم متصل إلى k مجموعات يعظّم أصغر خط
@@ -414,7 +427,7 @@ async function build(lessonFile, outDir) {
     }
     groups.forEach((paras, gi) => {
       frame('matn', groups.length > 1 ? `${BK.sec.matn} (${AR(gi + 1)} من ${AR(groups.length)})` : BK.sec.matn, sn('matn'), BK.sec.matn);
-      const pt = fit(paras);
+      const pt = fit(paras), gHW = hwOf(paras), hwH = hwHOf(paras);
       S(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.32, w: boxW, h: 5.4, rectRadius: 0.15, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 }, shadow: shadow() });
       let y = 1.5;
       const ns = paras.map((p) => {
@@ -424,6 +437,11 @@ async function build(lessonFile, outDir) {
         return n;
       });
       ns.forEach((n) => step(fx([n], 'wipe')));
+      if (gHW.length) {
+        S(pres.shapes.LINE, { x: x + 8.5, y: 6.62 - hwH + 0.05, w: 3.5, h: 0, line: { color: C.goldL, width: 1 } });
+        const hn = T(gHW.join('\n'), { x: x + 0.3, y: 6.62 - hwH + 0.1, w: boxW - 0.6, h: hwH - 0.1, fontFace: BODY, fontSize: 12, color: C.muted, valign: 'top', lineSpacingMultiple: 1.1 });
+        step(fx([hn], 'fade'));
+      }
     });
   }
 
