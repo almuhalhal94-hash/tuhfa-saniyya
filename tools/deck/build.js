@@ -60,6 +60,14 @@ const BOOKS = {
     ex: { quran: 'الدليل من القرآن الكريم', hadith: 'الدليل من السنة النبوية', poem: 'شاهد من الشعر العربي' },
     noteLbl: 'وجه الدلالة',
   },
+  adhkar: {
+    name: 'المختصر المختار من الأدعية والأذكار', author: 'إعداد مكتب إتقان للتحقيق والدراسات العلمية · تقديم د. عزيز بن فرحان العنزي', short: 'الأدعية والأذكار', dir: 'الأدعية-والأذكار',
+    // التشجير قبل التقويم (الترتيب المعتمد للمتون الجديدة)
+    sec: { matn: 'نص الكتاب', sum: 'الشرح والمعاني', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'المعاني والفضائل', ex: 'الأدلة والفضائل', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'من القرآن الكريم', hadith: 'من السنة النبوية', poem: 'من الشعر' },
+    noteLbl: 'الفائدة',
+  },
   waraqat: {
     name: 'الورقات في أصول الفقه', author: 'لإمام الحرمين أبي المعالي الجويني (ت ٤٧٨هـ)', short: 'الورقات', dir: 'الورقات',
     sec: { matn: 'نص المتن', sum: 'الشرح والأمثلة', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
@@ -269,18 +277,26 @@ async function build(lessonFile, outDir) {
   // ===== ٥) الخريطة الذهنية =====
   if (!L.comprehensive) {
   section('map');
-  frame('map', BK.sec.map, sn('map'), BK.sec.map);
+  // أكثر من تشجير في الدرس: L.maps مصفوفة (الأول نظرة عامة، وما بعده تفصيل)
+  const MAPS = L.maps || [L.map];
+  MAPS.forEach((M, mi) => {
+  frame('map', MAPS.length > 1 ? `${BK.sec.map} (${AR(mi + 1)} من ${AR(MAPS.length)})` : BK.sec.map, sn('map'), BK.sec.map);
   if (L.tree) {
     // تشجير من أعلى إلى أسفل: الجذر، ثم الفروع صفًّا (الأول يمينًا)، ثم الأوراق تحت كل فرع
-    const br = L.map.c, n = br.length, g = 0.22, bw = (12.3 - g * (n - 1)) / n;
+    const br = M.c, n = br.length, g = 0.22, bw = (12.3 - g * (n - 1)) / n;
     const line = (x, y, w, h, color, wd) => S(pres.shapes.LINE, { x, y, w: Math.max(0.001, w), h: Math.max(0.001, h), line: { color, width: wd } });
-    const rW = Math.max(2.6, Math.min(6, 0.36 * L.map.t.length + 0.9)), root = T(L.map.t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.2, x: W / 2 - rW / 2, y: 1.3, w: rW, h: 0.78, fill: { color: C.dark }, line: { color: C.goldL, width: 3 }, fontFace: HEAD, fontSize: 30, bold: true, color: C.cream, align: 'center', margin: 0, shadow: shadow() });
+    const rW = Math.max(2.6, Math.min(6, 0.36 * M.t.length + 0.9)), root = T(M.t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.2, x: W / 2 - rW / 2, y: 1.3, w: rW, h: 0.78, fill: { color: C.dark }, line: { color: C.goldL, width: 3 }, fontFace: HEAD, fontSize: 30, bold: true, color: C.cream, align: 'center', margin: 0, shadow: shadow() });
     const xs = br.map((b, i) => 12.82 - (i + 1) * bw - i * g);
     const busY = 2.38;
     const bus = [line(W / 2, 2.08, 0, busY - 2.08, C.gold, 2.5), line(xs[n - 1] + bw / 2, busY, xs[0] - xs[n - 1], 0, C.gold, 2.5)];
     step([...fx([root], 'zoom'), ...fx(bus, 'wipe', 250)]);
     const maxL = Math.max(...br.map((b) => (b.c || []).length));
-    const ly0 = 3.42, lh = Math.min(0.82, (6.62 - ly0 - 0.12 * (maxL - 1)) / maxL);
+    const ly0 = 3.42, lh = Math.min(L.bigMap ? 1.55 : 0.82, (6.62 - ly0 - 0.12 * (maxL - 1)) / maxL);
+    // خط الأوراق يكبر مع ارتفاعها (bigMap: تشجير موسّع)
+    const lfT = L.bigMap ? (lh >= 1.4 ? 22 : lh >= 1.1 ? 19 : lh >= 0.9 ? 17 : 15) : 15, lfD = L.bigMap ? (lh >= 1.4 ? 17 : lh >= 1.1 ? 15 : lh >= 0.9 ? 13.5 : 12) : 12;
+    // في التشجير الموسّع: عنوان الورقة في سطر واحد، والشرح في ما بقي من ارتفاعها
+    const bare = (t) => t.replace(/[\u064B-\u0652]/g, '');
+    const fitLf = (lf) => { if (!L.bigMap) return [lfT, lfD]; const wIn = bw - 0.5; const t = Math.max(11, Math.min(lfT, Math.floor(wIn / (bare(lf.t).length * 0.0078)))); let d = lfD; if (lf.d) { const room = lh * 72 - t * 1.25 - 4; while (d > 10 && Math.ceil(bare(lf.d).length * d * 0.0078 / wIn) * d * 1.2 > room) d -= 0.5; } return [t, d]; };
     br.forEach((b, i) => {
       const col = BRANCH[i % BRANCH.length], x = xs[i];
       const names = [line(x + bw / 2, busY, 0, 2.62 - busY, col, 2.5)];
@@ -290,15 +306,16 @@ async function build(lessonFile, outDir) {
       leaves.forEach((lf, k) => {
         const y = ly0 + k * (lh + 0.12);
         leafNames.push(line(x + bw - 0.34, y + lh / 2, 0.18, 0, col, 1.75));
+        const [fT, fD] = fitLf(lf);
         leafNames.push(T([
-          { text: lf.t, options: { fontSize: 15, bold: true, color: col, breakLine: !!lf.d } },
-          ...(lf.d ? [{ text: lf.d, options: { fontSize: 12, color: C.ink } }] : []),
+          { text: lf.t, options: { fontSize: fT, bold: true, color: col, breakLine: !!lf.d } },
+          ...(lf.d ? [{ text: lf.d, options: { fontSize: fD, color: C.ink } }] : []),
         ], { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y, w: bw - 0.34, h: lh, fill: { color: 'ffffff' }, line: { color: col, width: 1.25 }, align: 'center', margin: 0.03, lineSpacingMultiple: 0.95 }));
       });
       step([...fx(names, 'fade'), ...fx(leafNames, 'up', 200, 70)]);
     });
   } else {
-    const tree = L.map;
+    const tree = M;
     const br = tree.c;
     // توزيع الفروع على الجانبين بحيث يتقارب عدد الأوراق (الأول يمينًا)
     const sides = [[], []], load = [0, 0];
@@ -343,6 +360,7 @@ async function build(lessonFile, outDir) {
       });
     });
   }
+  });
   }
 
   };

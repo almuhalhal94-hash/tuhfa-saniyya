@@ -18,6 +18,8 @@ const BOOKS = {
     sec: { matn: ['اقرأ المتن', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الشواهد', 'شواهد معربة'], map: ['التشجير', 'مدخل الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   akhsar: { name: 'أخصر المختصرات', short: 'أخصر المختصرات', dir: 'أخصر-المختصرات', lessons: 'akhsar', subject: 'في الفقه الحنبلي', unit: 'درسًا', mapFirst: true, noteLbl: 'وجه الدلالة',
     sec: { matn: ['اقرأ المتن', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'مدخل الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
+  adhkar: { hadithLead: '', name: 'المختصر المختار من الأدعية والأذكار', short: 'الأدعية والأذكار', dir: 'الأدعية-والأذكار', lessons: 'adhkar', subject: 'في الأدعية والأذكار', unit: 'درسًا', noteLbl: 'الفائدة',
+    sec: { matn: ['اقرأ واحفظ', ''], sum: ['افهم', 'المعاني والفضائل'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   waraqat: { hadithLead: '', name: 'الورقات في أصول الفقه', short: 'الورقات', dir: 'الورقات', lessons: 'waraqat', subject: 'في أصول الفقه', unit: 'درسًا', noteLbl: 'وجه الدلالة',
     sec: { matn: ['اقرأ المتن', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأمثلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   bayquniyya: { hadithLead: '', name: 'المنظومة البيقونية في مصطلح الحديث', short: 'البيقونية', dir: 'البيقونية', lessons: 'bayquniyya', subject: 'في مصطلح الحديث', unit: 'درسًا', noteLbl: 'وجه التمثيل',
@@ -50,7 +52,7 @@ function plan(L) {
   return {
     no: L.no, title: L.title, part: L.part, label: L.label || `الدرس ${AR(L.no)}`, comprehensive: L.comprehensive,
     goals: lite ? lite.goals : L.goals || (L.summary || []).map((s) => strip(s.title)),
-    matn: L.matn || [], hawamish: L.hawamish || [], nazm: L.nazm, nazmFrom: L.nazmFrom || 1, masail: L.masail || [], sections: lite ? lite.sections : (L.summary || []), examples, legend, map: L.map, quiz,
+    matn: L.matn || [], hawamish: L.hawamish || [], nazm: L.nazm, nazmFrom: L.nazmFrom || 1, masail: L.masail || [], sections: lite ? lite.sections : (L.summary || []), examples, legend, map: L.map || (L.maps && L.maps[0]), maps: L.maps || (L.map ? [L.map] : []), quiz,
   };
 }
 const KIND = (t) => (/^فعل/.test(t) ? 'v' : /^(حرف|جار ومجرور)/.test(t) ? 'h' : 'n');
@@ -120,8 +122,8 @@ function htmlBody(P, solved) {
         isM ? `<tr><td class="mh" style="--k:${MADHAB[r[0]] || '#0a6e4b'}">${esc(r[0])}</td><td>${md(r[1])}</td></tr>`
           : `<tr><td class="mh">${esc(r[0])}</td><td class="${/^لا/.test(r[1]) ? 'no' : 'ok'}">${esc(r[1])}</td><td>${md(r[2])}</td></tr>`).join('')}</tbody></table>${m.note ? `<p class="mnote">${md(m.note)}</p>` : ''}</div>`;
     }).join('')}</div>`);
-    if (key === 'map') sec(n, key, `<div class="map"><div class="root">${esc(P.map.t)}</div><div class="br" style="--n:${P.map.c.length}">${P.map.c.map((b, j) =>
-      `<div class="b" style="--c:${BRANCH[j % BRANCH.length]}"><b>${esc(b.t)}</b>${b.c.map((l) => `<span>${esc(l.t)}${l.d ? `<small>${esc(l.d)}</small>` : ''}</span>`).join('')}</div>`).join('')}</div></div>`, 'keep');
+    if (key === 'map') sec(n, key, P.maps.map((M) => `<div class="map"><div class="root">${esc(M.t)}</div><div class="br" style="--n:${M.c.length}">${M.c.map((b, j) =>
+      `<div class="b" style="--c:${BRANCH[j % BRANCH.length]}"><b>${esc(b.t)}</b>${b.c.map((l) => `<span>${esc(l.t)}${l.d ? `<small>${esc(l.d)}</small>` : ''}</span>`).join('')}</div>`).join('')}</div></div>`).join(''), 'keep');
     if (key === 'quiz') sec(n, key, `<div class="quiz">${P.quiz.map((q, k) => quizHtml(q, k, solved)).join('')}</div>`);
   });
   out.push('<div class="foot">نسأل اللهَ أن يجعله خالصًا لوجهه الكريم</div>');
@@ -217,6 +219,7 @@ h3::before{content:'';display:inline-block;width:2.5mm;height:2.5mm;border-radiu
 .w b{font-family:Amiri;font-size:13pt;color:var(--k)}.w small{font-size:8.3pt;color:#40514a;font-weight:700}
 .irb{width:100%;text-align:right;margin-top:2mm;border-top:1px dashed #dde5e1;padding-top:1.5mm;font-size:9.6pt;line-height:1.6;columns:2;column-gap:6mm;column-rule:1px solid #eef1ef}
 .irb b{font-family:Amiri;font-size:11pt;color:#053524}
+.map+.map{margin-top:5mm}
 .map{border:1.5px solid #e2e8e5;border-radius:4mm;padding:4mm}
 .map .root{width:max-content;margin:0 auto 3mm;background:#0a6e4b;color:#fff;font-family:Ruqaa;font-size:18pt;padding:0 9mm;border-radius:10mm}
 .map .br{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2mm}
@@ -432,18 +435,18 @@ function docxBody(P, solved, img) {
       if (m.note) body.push(Pp(MR(m.note, { size: 9.6, color: '#5f6f66' }), { before: 40 }));
       body.push(gap(80));
     });
-    if (key === 'map') {
-      const n = P.map.c.length, ws = split(W, n);
+    if (key === 'map') Ms.forEach((M) => {
+      const n = M.c.length, ws = split(W, n);
       body.push(table([
-        new D.TableRow({ children: [cell([Pp([R(`  ${P.map.t}  `, { font: FN.ruqaa, size: 18, color: '#ffffff', bg: '#0a6e4b' })], { center: true, after: 60 , keepNext: true })], { w: W, span: n })] }),
-        new D.TableRow({ cantSplit: true, children: P.map.c.map((b, j) => cell([Pp([R(b.t, { bold: true, size: 10.5, color: '#ffffff' })], { center: true, after: 0, keepNext: true })], { w: ws[j], bg: BRANCH[j % BRANCH.length], borders: { left: B('#ffffff', 24), right: B('#ffffff', 24), top: NOB, bottom: NOB }, mt: 40, mb: 40 })) }),
-        new D.TableRow({ cantSplit: true, children: P.map.c.map((b, j) => cell(b.c.flatMap((l) => [
+        new D.TableRow({ children: [cell([Pp([R(`  ${M.t}  `, { font: FN.ruqaa, size: 18, color: '#ffffff', bg: '#0a6e4b' })], { center: true, after: 60 , keepNext: true })], { w: W, span: n })] }),
+        new D.TableRow({ cantSplit: true, children: M.c.map((b, j) => cell([Pp([R(b.t, { bold: true, size: 10.5, color: '#ffffff' })], { center: true, after: 0, keepNext: true })], { w: ws[j], bg: BRANCH[j % BRANCH.length], borders: { left: B('#ffffff', 24), right: B('#ffffff', 24), top: NOB, bottom: NOB }, mt: 40, mb: 40 })) }),
+        new D.TableRow({ cantSplit: true, children: M.c.map((b, j) => cell(b.c.flatMap((l) => [
           Pp([R(l.t, { bold: true, size: 9.5, color: BRANCH[j % BRANCH.length] })], { center: true, after: 0, line: 260 }),
           ...(l.d ? [Pp([R(l.d, { size: 8, color: '#5f6f66' })], { center: true, after: 60, line: 240 })] : []),
         ]), { w: ws[j], bg: tint(BRANCH[j % BRANCH.length], 0.06), borders: { left: B('#ffffff', 24), right: B('#ffffff', 24), top: NOB, bottom: NOB }, mt: 60, mb: 60, ml: 60, mr: 60 })) }),
       ], ws));
       body.push(gap(120));
-    }
+    });
     if (key === 'quiz') P.quiz.forEach((q, k) => {
       let qt = q.q;
       if (q.type === 'tf') qt = 'ضع علامة (✓) أمام العبارة الصحيحة، وعلامة (✗) أمام الخاطئة، وصحّح الخطأ:';
