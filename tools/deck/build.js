@@ -67,6 +67,14 @@ const BOOKS = {
     ex: { quran: 'الدليل من القرآن الكريم', hadith: 'الدليل من السنة النبوية', poem: 'من الشعر' },
     noteLbl: 'وجه الدلالة',
   },
+  adhkar: {
+    name: 'المختصر المختار من الأدعية والأذكار', author: 'إعداد مكتب إتقان للتحقيق والدراسات العلمية · تقديم د. عزيز بن فرحان العنزي', short: 'الأدعية والأذكار', dir: 'الأدعية-والأذكار',
+    // التشجير قبل التقويم (الترتيب المعتمد للمتون الجديدة)
+    sec: { matn: 'نص الكتاب', sum: 'الشرح والمعاني', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'المعاني والفضائل', ex: 'الأدلة والفضائل', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'من القرآن الكريم', hadith: 'من السنة النبوية', poem: 'من الشعر' },
+    noteLbl: 'الفائدة',
+  },
   waraqat: {
     name: 'الورقات في أصول الفقه', author: 'لإمام الحرمين أبي المعالي الجويني (ت ٤٧٨هـ)', short: 'الورقات', dir: 'الورقات',
     sec: { matn: 'نص المتن', sum: 'الشرح والأمثلة', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
@@ -289,23 +297,30 @@ async function build(lessonFile, outDir) {
   // التشجير/الخريطة: قبل التقويم افتراضيًا؛ وأولًا مدخلًا للباب في الكتب التي فيها mapFirst
   const mapSection = () => {
   // ===== ٥) الخريطة الذهنية =====
-  // L.maps (اختياري): عدة تشجيرات متتالية [{title, map, tree}]، ويُستعمل في التقويم الشامل للمراجعة
-  const MAPS = L.maps || (L.comprehensive ? [] : [{ title: BK.sec.map, map: L.map, tree: L.tree }]);
+  // L.maps (اختياري): عدة تشجيرات متتالية؛ كل عنصر إما {title, map, tree, bigMap} أو عقدة تشجير مباشرة (تأخذ tree وbigMap من الدرس)
+  const LL = L;
+  const raw = L.maps || (L.comprehensive ? [] : [{ title: BK.sec.map, map: L.map, tree: L.tree }]);
+  const MAPS = raw.map((m, mi) => (m.map ? m : { title: raw.length > 1 ? `${BK.sec.map} (${AR(mi + 1)} من ${AR(raw.length)})` : BK.sec.map, map: m, tree: LL.tree }));
   if (MAPS.length) section('map');
   for (const MP of MAPS) {
-  const L = { map: MP.map, tree: MP.tree };
+  const L = { map: MP.map, tree: MP.tree, bigMap: MP.bigMap ?? LL.bigMap }, M = MP.map;
   frame('map', MP.title, sn('map'), BK.sec.map);
   if (L.tree) {
     // تشجير من أعلى إلى أسفل: الجذر، ثم الفروع صفًّا (الأول يمينًا)، ثم الأوراق تحت كل فرع
-    const br = L.map.c, n = br.length, g = 0.22, bw = (12.3 - g * (n - 1)) / n;
+    const br = M.c, n = br.length, g = 0.22, bw = (12.3 - g * (n - 1)) / n;
     const line = (x, y, w, h, color, wd) => S(pres.shapes.LINE, { x, y, w: Math.max(0.001, w), h: Math.max(0.001, h), line: { color, width: wd } });
-    const rW = Math.max(2.6, Math.min(6, 0.36 * L.map.t.length + 0.9)), root = T(L.map.t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.2, x: W / 2 - rW / 2, y: 1.3, w: rW, h: 0.78, fill: { color: C.dark }, line: { color: C.goldL, width: 3 }, fontFace: HEAD, fontSize: 30, bold: true, color: C.cream, align: 'center', margin: 0, shadow: shadow() });
+    const rW = Math.max(2.6, Math.min(6, 0.36 * M.t.length + 0.9)), root = T(M.t, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.2, x: W / 2 - rW / 2, y: 1.3, w: rW, h: 0.78, fill: { color: C.dark }, line: { color: C.goldL, width: 3 }, fontFace: HEAD, fontSize: 30, bold: true, color: C.cream, align: 'center', margin: 0, shadow: shadow() });
     const xs = br.map((b, i) => 12.82 - (i + 1) * bw - i * g);
     const busY = 2.38;
     const bus = [line(W / 2, 2.08, 0, busY - 2.08, C.gold, 2.5), line(xs[n - 1] + bw / 2, busY, xs[0] - xs[n - 1], 0, C.gold, 2.5)];
     step([...fx([root], 'zoom'), ...fx(bus, 'wipe', 250)]);
     const maxL = Math.max(...br.map((b) => (b.c || []).length));
-    const ly0 = 3.42, lh = Math.min(0.82, (6.62 - ly0 - 0.12 * (maxL - 1)) / maxL);
+    const ly0 = 3.42, lh = Math.min(L.bigMap ? 1.55 : 0.82, (6.62 - ly0 - 0.12 * (maxL - 1)) / maxL);
+    // خط الأوراق يكبر مع ارتفاعها (bigMap: تشجير موسّع)
+    const lfT = L.bigMap ? (lh >= 1.4 ? 22 : lh >= 1.1 ? 19 : lh >= 0.9 ? 17 : 15) : 15, lfD = L.bigMap ? (lh >= 1.4 ? 17 : lh >= 1.1 ? 15 : lh >= 0.9 ? 13.5 : 12) : 12;
+    // في التشجير الموسّع: عنوان الورقة في سطر واحد، والشرح في ما بقي من ارتفاعها
+    const bare = (t) => t.replace(/[\u064B-\u0652]/g, '');
+    const fitLf = (lf) => { if (!L.bigMap) return [lfT, lfD]; const wIn = bw - 0.5; const t = Math.max(11, Math.min(lfT, Math.floor(wIn / (bare(lf.t).length * 0.0078)))); let d = lfD; if (lf.d) { const room = lh * 72 - t * 1.25 - 4; while (d > 10 && Math.ceil(bare(lf.d).length * d * 0.0078 / wIn) * d * 1.2 > room) d -= 0.5; } return [t, d]; };
     br.forEach((b, i) => {
       const col = BRANCH[i % BRANCH.length], x = xs[i];
       const names = [line(x + bw / 2, busY, 0, 2.62 - busY, col, 2.5)];
@@ -315,15 +330,16 @@ async function build(lessonFile, outDir) {
       leaves.forEach((lf, k) => {
         const y = ly0 + k * (lh + 0.12);
         leafNames.push(line(x + bw - 0.34, y + lh / 2, 0.18, 0, col, 1.75));
+        const [fT, fD] = fitLf(lf);
         leafNames.push(T([
-          { text: lf.t, options: { fontSize: 15, bold: true, color: col, breakLine: !!lf.d } },
-          ...(lf.d ? [{ text: lf.d, options: { fontSize: 12, color: C.ink } }] : []),
+          { text: lf.t, options: { fontSize: fT, bold: true, color: col, breakLine: !!lf.d } },
+          ...(lf.d ? [{ text: lf.d, options: { fontSize: fD, color: C.ink } }] : []),
         ], { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x, y, w: bw - 0.34, h: lh, fill: { color: 'ffffff' }, line: { color: col, width: 1.25 }, align: 'center', margin: 0.03, lineSpacingMultiple: 0.95 }));
       });
       step([...fx(names, 'fade'), ...fx(leafNames, 'up', 200, 70)]);
     });
   } else {
-    const tree = L.map;
+    const tree = M;
     const br = tree.c;
     // توزيع الفروع على الجانبين بحيث يتقارب عدد الأوراق (الأول يمينًا)
     const sides = [[], []], load = [0, 0];
@@ -416,9 +432,11 @@ async function build(lessonFile, outDir) {
     // هوامش فروق النسخ (L.hawamish) تُكتب صغيرة أسفل آخر شريحة من المتن، ويُحجز لها مكانها
     // كل هامش يظهر في الشريحة التي فيها علامته «(n)»، ويُحجز له مكانه عند تقدير حجم الخط
     const HW = L.hawamish || [];
-    const hwOf = (paras) => HW.filter((t) => { const m = t.match(/^\(([٠-٩0-9]+)\)/); return m && paras.some((p) => p.includes(`(${m[1]})`)); });
+    const boldMk = L.matn.some((p) => /\*\*\([٠-٩0-9]+\)\*\*/.test(p)); // علامات الحواشي بالأسود لا تختلط بأرقام الآيات
+    const hwOf = (paras) => HW.filter((t) => { const m = t.match(/^\(([٠-٩0-9]+)\)/); return m && paras.some((p) => p.includes(boldMk ? `**(${m[1]})**` : `(${m[1]})`)); });
     const hwHOf = (paras) => { const h = hwOf(paras); return h.length ? h.reduce((a, t) => a + textH(t, boxW - 0.6, 12, 1.25), 0) + 0.25 : 0; };
-    const fit = (paras) => [26, 24, 22, 20, 19, 18].find((p) => paras.reduce((h, s) => h + textH(bare(s), boxW - 0.6, p, 1.6) + 0.12, 0) <= 5.2 - hwHOf(paras)) || 17;
+    const needH = (paras, p) => paras.reduce((h, s) => h + textH(bare(s), boxW - 0.6, p, 1.6) + 0.12, 0);
+    const fit = (paras) => { const av = 5.2 - hwHOf(paras); const f = [26, 24, 22, 20, 19, 18].find((p) => needH(paras, p) <= av); return f || (17 - Math.max(0, needH(paras, 17) - av)); }; // ما لا يتسع يُعاقَب بقدر فيضه
     // نقسم المتن على أقل عدد من الشرائح يبقى معه الخط مقروءًا (٢٢ لشريحة واحدة، و٢٠ فأكثر لما زاد)
     const M = L.matn, n = M.length;
     const part = (k) => { // أفضل تقسيم متصل إلى k مجموعات يعظّم أصغر خط
@@ -443,12 +461,12 @@ async function build(lessonFile, outDir) {
     let groups = [M];
     if (fit(M) < 22 && n > 1) {
       let pick = null;
-      for (let k = 2; k <= Math.min(n, 6); k++) { const r = part(k); if (r && (!pick || r[0] > pick[0])) pick = r; if (r && r[0] >= 20) { pick = r; break; } }
+      for (let k = 2; k <= Math.min(n, 8); k++) { const r = part(k); if (r && (!pick || r[0] > pick[0])) pick = r; if (r && r[0] >= 20) { pick = r; break; } }
       if (pick) groups = pick[1];
     }
     groups.forEach((paras, gi) => {
       frame('matn', groups.length > 1 ? `${BK.sec.matn} (${AR(gi + 1)} من ${AR(groups.length)})` : BK.sec.matn, sn('matn'), BK.sec.matn);
-      const pt = fit(paras), gHW = hwOf(paras), hwH = hwHOf(paras);
+      const pt = Math.max(15, Math.floor(fit(paras))), gHW = hwOf(paras), hwH = hwHOf(paras);
       S(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.32, w: boxW, h: 5.4, rectRadius: 0.15, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 }, shadow: shadow() });
       let y = 1.5;
       const ns = paras.map((p) => {
