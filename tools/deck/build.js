@@ -60,6 +60,13 @@ const BOOKS = {
     ex: { quran: 'الدليل من القرآن الكريم', hadith: 'الدليل من السنة النبوية', poem: 'شاهد من الشعر العربي' },
     noteLbl: 'وجه الدلالة',
   },
+  shurut: {
+    name: 'مختصر شروط الصلاة وأركانها وواجباتها', author: 'مختصر من رسالة الإمام محمد بن عبد الوهاب (ت ١٢٠٦هـ)', short: 'شروط الصلاة', dir: 'مختصر-شروط-الصلاة',
+    sec: { matn: 'نص المتن', sum: 'الشرح والأدلة', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'الشرح', ex: 'الأدلة', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'الدليل من القرآن الكريم', hadith: 'الدليل من السنة النبوية', poem: 'من الشعر' },
+    noteLbl: 'وجه الدلالة',
+  },
   waraqat: {
     name: 'الورقات في أصول الفقه', author: 'لإمام الحرمين أبي المعالي الجويني (ت ٤٧٨هـ)', short: 'الورقات', dir: 'الورقات',
     sec: { matn: 'نص المتن', sum: 'الشرح والأمثلة', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
@@ -176,7 +183,7 @@ async function build(lessonFile, outDir) {
     { key: 'map', title: BK.sec.map, icon: 'map' },
     { key: 'quiz', title: BK.sec.quiz, icon: 'quiz' },
     { key: 'ans', title: BK.sec.ans, icon: 'ans' },
-  ].filter((s) => !L.comprehensive || ['quiz', 'ans'].includes(s.key))
+  ].filter((s) => !L.comprehensive || ['quiz', 'ans'].includes(s.key) || (s.key === 'map' && L.maps))
     .sort((a, b) => (BK.mapFirst ? (b.key === 'map') - (a.key === 'map') : 0));
   const sn = (key) => SECTIONS.findIndex((s) => s.key === key) + 1;
   const LBL = L.label || `الدرس ${AR(L.no)}`;
@@ -282,9 +289,12 @@ async function build(lessonFile, outDir) {
   // التشجير/الخريطة: قبل التقويم افتراضيًا؛ وأولًا مدخلًا للباب في الكتب التي فيها mapFirst
   const mapSection = () => {
   // ===== ٥) الخريطة الذهنية =====
-  if (!L.comprehensive) {
-  section('map');
-  frame('map', BK.sec.map, sn('map'), BK.sec.map);
+  // L.maps (اختياري): عدة تشجيرات متتالية [{title, map, tree}]، ويُستعمل في التقويم الشامل للمراجعة
+  const MAPS = L.maps || (L.comprehensive ? [] : [{ title: BK.sec.map, map: L.map, tree: L.tree }]);
+  if (MAPS.length) section('map');
+  for (const MP of MAPS) {
+  const L = { map: MP.map, tree: MP.tree };
+  frame('map', MP.title, sn('map'), BK.sec.map);
   if (L.tree) {
     // تشجير من أعلى إلى أسفل: الجذر، ثم الفروع صفًّا (الأول يمينًا)، ثم الأوراق تحت كل فرع
     const br = L.map.c, n = br.length, g = 0.22, bw = (12.3 - g * (n - 1)) / n;
@@ -414,14 +424,15 @@ async function build(lessonFile, outDir) {
     const part = (k) => { // أفضل تقسيم متصل إلى k مجموعات يعظّم أصغر خط
       const F = (i, j) => fit(M.slice(i, j));
       // L.qa: المتن أزواج (سؤال ثم جواب) فلا يُقطع بين السؤال وجوابه
+      // وعند تساوي الخط نختار الأكثر توازنًا (أصغر أكبرِ مجموعة)
       const ok = (i) => !L.qa || i % 2 === 0;
-      let best = Array.from({ length: n + 1 }, (_, i) => (i && ok(i) ? [F(0, i), [0]] : null));
+      let best = Array.from({ length: n + 1 }, (_, i) => (i && ok(i) ? [F(0, i), [0], i] : null));
       for (let g = 2; g <= k; g++) {
         const nb = Array(n + 1).fill(null);
         for (let i = g; i <= n; i++) for (let j = g - 1; j < i; j++) {
           if (!best[j] || !ok(i)) continue;
-          const p = Math.min(best[j][0], F(j, i));
-          if (!nb[i] || p > nb[i][0]) nb[i] = [p, [...best[j][1], j]];
+          const p = Math.min(best[j][0], F(j, i)), mx = Math.max(best[j][2], i - j);
+          if (!nb[i] || p > nb[i][0] || (p === nb[i][0] && mx < nb[i][2])) nb[i] = [p, [...best[j][1], j], mx];
         }
         best = nb;
       }
