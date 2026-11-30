@@ -11,7 +11,7 @@ const texts = (L) => {
   const out = [];
   const add = (where, s) => s && out.push([where, String(s)]);
   for (const sm of L.summary || []) { add('ملخص', sm.lead); add('ملخص', sm.def); add('ملخص', sm.note); for (const c of sm.cards || []) { add('ملخص', c.p); } for (const r of sm.rows || []) add('ملخص', r.p); }
-  const walk = (n) => { add('خريطة', n.d); (n.c || []).forEach(walk); }; if (L.map) walk(L.map);
+  const walk = (n) => { add('خريطة', n.d); (n.c || []).forEach(walk); }; (L.maps || (L.map ? [L.map] : [])).forEach((m) => walk(m.map || m));
   for (const q of L.quiz || []) { add('سؤال', q.q); (q.opts || []).forEach((o) => add('سؤال', o)); (q.items || []).forEach((i) => { add('سؤال', i.s); add('سؤال', i.fix); add('إجابة', i.a); }); (q.slots || []).forEach((s) => { add('سؤال', s.label); add('إجابة', s.a); }); add('إجابة', q.why); }
   return out;
 };
