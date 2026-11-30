@@ -435,7 +435,7 @@ function docxBody(P, solved, img) {
       if (m.note) body.push(Pp(MR(m.note, { size: 9.6, color: '#5f6f66' }), { before: 40 }));
       body.push(gap(80));
     });
-    if (key === 'map') Ms.forEach((M) => {
+    if (key === 'map') P.maps.forEach((M) => {
       const n = M.c.length, ws = split(W, n);
       body.push(table([
         new D.TableRow({ children: [cell([Pp([R(`  ${M.t}  `, { font: FN.ruqaa, size: 18, color: '#ffffff', bg: '#0a6e4b' })], { center: true, after: 60 , keepNext: true })], { w: W, span: n })] }),
