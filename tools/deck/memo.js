@@ -20,6 +20,8 @@ const BOOKS = {
     sec: { matn: ['اقرأ المتن', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'مدخل الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   waraqat: { hadithLead: '', name: 'الورقات في أصول الفقه', short: 'الورقات', dir: 'الورقات', lessons: 'waraqat', subject: 'في أصول الفقه', unit: 'درسًا', noteLbl: 'وجه الدلالة',
     sec: { matn: ['اقرأ المتن', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأمثلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
+  aqida: { hadithLead: '', name: 'العقيدة سؤال وجواب', short: 'العقيدة سؤال وجواب', dir: 'العقيدة-سؤال-وجواب', lessons: 'aqida', subject: 'في العقيدة', unit: 'درسًا', noteLbl: 'وجه الدلالة',
+    sec: { matn: ['اقرأ نص الكتاب', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   bayquniyya: { hadithLead: '', name: 'المنظومة البيقونية في مصطلح الحديث', short: 'البيقونية', dir: 'البيقونية', lessons: 'bayquniyya', subject: 'في مصطلح الحديث', unit: 'درسًا', noteLbl: 'وجه التمثيل',
     sec: { matn: ['اقرأ المنظومة', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأمثلة', 'أمثلة حديثية بمصادرها'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   imriti: { hadithLead: '', name: 'نظم الورقات في أصول الفقه', short: 'نظم الورقات', dir: 'نظم-الورقات', lessons: 'imriti', subject: 'في أصول الفقه', unit: 'درسًا', noteLbl: 'وجه الدلالة',
@@ -92,7 +94,7 @@ function htmlBody(P, solved) {
     const n = i + 1;
     if (key === 'matn') sec(n, key, P.nazm ? `<div class="matn nazm">${P.nazm.map((b, j) => `<div class="bt"><i>${AR(P.nazmFrom + j)}</i><span>${esc(b[0])}</span><span>${esc(b[1])}</span></div>`).join('')}</div>`
       + (P.nazmNotes.length ? `<div class="hm">${P.nazmNotes.map((x) => `<p>(${AR(x.b)}) ${esc(x.t)}</p>`).join('')}</div>` : '')
-      : `<div class="matn">${P.matn.map((p) => `<p>${md(p)}</p>`).join('')}${P.hawamish.length ? `<div class="hw">${P.hawamish.map((h) => `<p>${esc(h)}</p>`).join('')}</div>` : ''}</div>`, 'keep');
+      : `<div class="matn">${P.matn.map((p) => `<p>${md(p).replace(/\n/g, "<br>")}</p>`).join('')}${P.hawamish.length ? `<div class="hw">${P.hawamish.map((h) => `<p>${esc(h)}</p>`).join('')}</div>` : ''}</div>`, 'keep');
     if (key === 'sum') sec(n, key, P.sections.map((s) => {
       let h = `<div class="blk"><h3>${esc(s.title)}</h3>`;
       if (s.lead) h += `<p class="lead">${md(s.lead)}</p>`;
