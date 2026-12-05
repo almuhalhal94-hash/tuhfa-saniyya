@@ -701,8 +701,9 @@ async function build(lessonFile, outDir) {
           const num = c > 0 && !isTxt(ms.cols[c]);
           const fill = tot ? 'fff2c8' : c === 0 ? 'e9f4ee' : (k % 2 ? 'f4f8f5' : 'ffffff');
           const o = { shape: pres.shapes.RECTANGLE, x: xs[c], y, w: ws[c], h: rh, fill: { color: fill }, line: { color: tot ? C.goldL : 'cfe0d6', width: 0.75 }, margin: [0.02, 0.1, 0.02, 0.1] };
-          if (c === 0) return T(String(txt), { ...o, fontSize: 19, bold: true, color: tot ? 'a8741a' : C.dark, align: 'center' });
-          if (num) return T(String(txt), { ...o, fontFace: 'Amiri', fontSize: String(txt).length > 9 ? 17 : 21, bold: true, color: tot ? 'a8741a' : /^(×|—|محجوب|لا)/.test(String(txt)) ? C.bad : C.green, align: 'center' });
+          const sm = rh < 0.48 ? 0.8 : 1;
+          if (c === 0) return T(String(txt), { ...o, fontSize: Math.round(19 * sm), bold: true, color: tot ? 'a8741a' : C.dark, align: 'center' });
+          if (num) return T(String(txt), { ...o, fontFace: 'Amiri', fontSize: Math.round((String(txt).length > 9 ? 17 : 21) * sm), bold: true, color: tot ? 'a8741a' : /^(×|—|محجوب|لا)/.test(String(txt)) ? C.bad : C.green, align: 'center' });
           return T(runs(String(txt), { fontSize: 16, color: C.ink }, C.green), { ...o, align: 'right' });
         });
         step(fx(cells, 'wipe', 0, 150));

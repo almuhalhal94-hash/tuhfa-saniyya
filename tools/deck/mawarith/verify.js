@@ -20,6 +20,22 @@ for (const f of fs.readdirSync(__dirname).filter((x) => /^\d\d\.js$/.test(x)).so
       const s = vals.reduce((a, b) => a + b, 0);
       if (s !== T) { bad++; console.log(`✗ ${f} ${nm}: مجموع عمود «${h}» = ${s} لا ${T}`); }
     });
+    if (m.chkM) {
+      // المناسخة: ms مسائل الأموات بالترتيب، dead[k] اسم الميت k في صفوف الجامعة، rows: {اسم: [[k, مفتاح المحرك], ...]}
+      eng++;
+      const C = m.chkM, sol = C.ms.map((c) => { const r = M.solve({ deceased: c.d, heirs: c.h, estate: 0, opts: c.o || {} }); const g = {}; r.results.forEach((o) => (g[o.key] = (g[o.key] || 0) + o.siham)); return { T: r.total, g }; });
+      const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+      const cur = {}; Object.keys(C.rows).forEach((nmR) => (cur[nmR] = 0));
+      const add = (k, w) => Object.entries(C.rows).forEach(([nmR, parts]) => parts.forEach(([i, key]) => { if (i === k) cur[nmR] += w * (sol[k].g[key] || 0); }));
+      let J = sol[0].T; add(0, 1);
+      for (let k = 1; k < sol.length; k++) {
+        const S = cur[C.dead[k]]; cur[C.dead[k]] = 0; const g = gcd(S, sol[k].T), mul = sol[k].T / g, ws = S / g;
+        J *= mul; Object.keys(cur).forEach((x) => (cur[x] *= mul)); add(k, ws);
+      }
+      if (C.div) { J /= C.div; Object.keys(cur).forEach((x) => (cur[x] /= C.div)); }
+      let ok = J === C.t; for (const x of Object.keys(cur)) if (cur[x] !== (C.s[x] || 0)) ok = false;
+      if (!ok) { bad++; console.log(`✗ ${f} ${nm}: الجامعة ${J} ${JSON.stringify(cur)} ≠ ${C.t} ${JSON.stringify(C.s)}`); }
+    }
     if (m.chk) {
       eng++;
       const r = M.solve({ deceased: m.chk.d, heirs: m.chk.h, estate: 0, opts: m.chk.o || {} });
