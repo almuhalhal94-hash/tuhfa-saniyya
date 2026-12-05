@@ -1,0 +1,16 @@
+name = "maktaba-ask"
+main = "index.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# رابط الموقع المنشور (حيث data/corpus.json)
+SITE_URL = "https://almuhalhal94-hash.github.io/tuhfa-saniyya/"
+# المواقع المسموح لها بالسؤال (افصل بفاصلة)، أو * للكل
+ALLOWED_ORIGINS = "https://almuhalhal94-hash.github.io"
+
+# حدّ الأسئلة لكل زائر: ١٠ أسئلة في الدقيقة
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }

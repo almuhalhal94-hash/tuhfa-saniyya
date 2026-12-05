@@ -1,0 +1,51 @@
+# يبني موقع «المكتبة العلمية» وحزم الكتب تلقائيًّا عند كل دمج في main، وينشره على GitHub Pages.
+name: المكتبة العلمية — الموقع والحزم
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rebuild_all:
+        description: 'أعد بناء كل الحزم'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: library
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NODE_PATH: /tmp/q/node_modules
+      ASK_ENDPOINT: ${{ vars.ASK_ENDPOINT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: أدوات البناء
+        run: |
+          npm install --prefix /tmp/q --no-audit --no-fund quran-json@^3.1.2
+          pip install --quiet pillow
+      - name: بناء الموقع
+        run: node tools/site/build.js
+      - name: حزم الكتب المتغيرة
+        run: python3 tools/site/packages.py ${{ inputs.rebuild_all && '--all' || '' }}
+      - name: إعادة البناء بأحجام الحزم
+        run: node tools/site/build.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

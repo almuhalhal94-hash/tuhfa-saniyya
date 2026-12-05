@@ -1,2 +1,4 @@
 node_modules/
 .cache/
+_site/
+_packages/
