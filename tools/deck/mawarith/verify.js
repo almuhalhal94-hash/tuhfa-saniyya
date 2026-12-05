@@ -36,6 +36,20 @@ for (const f of fs.readdirSync(__dirname).filter((x) => /^\d\d\.js$/.test(x)).so
       let ok = J === C.t; for (const x of Object.keys(cur)) if (cur[x] !== (C.s[x] || 0)) ok = false;
       if (!ok) { bad++; console.log(`✗ ${f} ${nm}: الجامعة ${J} ${JSON.stringify(cur)} ≠ ${C.t} ${JSON.stringify(C.s)}`); }
     }
+    if (m.chkC) {
+      // الحمل: cases قائمة تقديرات (ورثة يُضافون إلى h)، ولكل وارث من h الأقل، والباقي موقوف
+      eng++;
+      const C = m.chkC, gcd = (a, b) => (b ? gcd(b, a % b) : a);
+      const cs = C.cases.map((x) => { const h = { ...C.h }; Object.entries(x).forEach(([k, v]) => (h[k] = (h[k] || 0) + v)); const r = M.solve({ deceased: C.d, heirs: h, estate: 0, opts: C.o || {} }); const g = {}; r.results.forEach((o) => (g[o.key] = (g[o.key] || 0) + o.siham)); const ent = Object.fromEntries(Object.keys(C.h).map((k) => [k, ((g[k] || 0) / h[k]) * C.h[k]])); const T0 = r.total, rest = T0 - Object.values(ent).reduce((a, b) => a + b, 0);
+        // الحمل كتلة واحدة لا يُصحَّح عليه: أصغر مقام يجمع كسور الورثة وكسر الحمل
+        const T = [...Object.values(ent), rest].reduce((a, v) => { const d = T0 / gcd(v, T0); return (a * d) / gcd(a, d); }, 1);
+        Object.keys(ent).forEach((k) => (ent[k] = (ent[k] * T) / T0)); return { T, ent }; });
+      const J = cs.reduce((a, c) => (a * c.T) / gcd(a, c.T), 1), got = {};
+      Object.keys(C.h).forEach((k) => (got[k] = Math.min(...cs.map((c) => (c.ent[k] * J) / c.T))));
+      got.mawquf = J - Object.values(got).reduce((a, b) => a + b, 0);
+      let ok = J === C.t; for (const k of new Set([...Object.keys(got), ...Object.keys(C.s)])) if ((got[k] || 0) !== (C.s[k] || 0)) ok = false;
+      if (!ok) { bad++; console.log(`✗ ${f} ${nm}: الحمل ${J} ${JSON.stringify(got)} ≠ ${C.t} ${JSON.stringify(C.s)}`); }
+    }
     for (const C of m.chkK ? [].concat(m.chkK) : []) {
       // الخنثى المشكل: h بقية الورثة، ks مفاتيح كل خنثى [ذكرًا، أنثى] (null = لا يرث)، mode 'wait' (يُرجى: الأضر ويوقف الباقي) أو 'half' (لا يُرجى: مجموع الحالات)
       eng++;
