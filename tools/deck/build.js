@@ -98,6 +98,14 @@ const BOOKS = {
     ex: { quran: 'من القرآن الكريم', hadith: 'مثال من الحديث', poem: 'من الشعر' },
     noteLbl: 'وجه التمثيل',
   },
+  mawarith: {
+    name: 'مباحث في علم المواريث', author: 'للدكتور مصطفى مسلم، أستاذ التفسير وعلوم القرآن سابقًا بجامعة الشارقة', short: 'علم المواريث', dir: 'مباحث-في-علم-المواريث',
+    // التشجير قبل التقويم (الترتيب المعتمد للمتون الجديدة)
+    sec: { matn: 'نص الكتاب', sum: 'الشرح والأمثلة', map: 'التشجير', quiz: 'المسائل والتقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'الشرح', ex: 'الأدلة', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'الدليل من القرآن الكريم', hadith: 'الدليل من السنة النبوية', poem: 'من الشعر' },
+    noteLbl: 'وجه الدلالة', masalaLbl: 'مسألة محلولة',
+  },
   imriti: {
     name: 'نظم الورقات في أصول الفقه', author: 'لشرف الدين يحيى العمريطي (ت بعد ٩٨٩هـ)', short: 'نظم الورقات', dir: 'نظم-الورقات',
     sec: { matn: 'نص المنظومة', sum: 'الشرح والأمثلة', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
@@ -641,10 +649,39 @@ async function build(lessonFile, outDir) {
 
   // أمثلة محلولة: المسألة، ثم الورثة صفًّا صفًّا (أو أقوال المذاهب) بالنقر
   for (const [mi, ms] of (L.masail || []).entries()) {
-    frame('example', `مثال محلول ${AR(mi + 1)}`, sn('quiz'), 'أمثلة');
+    frame('example', ms.title || `${BK.masalaLbl || 'مثال محلول'} ${AR(mi + 1)}`, sn('quiz'), 'أمثلة');
     const qh = Math.max(0.8, textH(ms.q.replace(/\*\*/g, ''), 11.6, 24) + 0.2);
     T(runs(ms.q, { fontSize: 24, bold: true, color: C.dark }, C.green), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 0.52, y: 1.3, w: 12.3, h: qh, fill: { color: 'fff7e0' }, line: { color: C.goldL, width: 1.5 }, margin: [0.08, 0.3, 0.08, 0.3] });
     let y = 1.3 + qh + 0.25;
+    if (ms.cols) { // جدول مسألة: أعمدة حرة (الوارث، الفرض، أصل المسألة، التصحيح…) وصف المجموع
+      const nc = ms.cols.length, TOT = 12.3, gap = 0.05;
+      const isTxt = (h) => /البيان|التعليل|السبب|الحكم/.test(h);
+      let ws = ms.w ? ms.w.slice() : ms.cols.map((h, c) => (c === 0 ? 2.8 : isTxt(h) ? 0 : 1.75));
+      const fixed = ws.reduce((a, b) => a + b, 0) + gap * (nc - 1), flex = ws.filter((x) => !x).length;
+      if (flex) ws = ws.map((x) => x || (TOT - fixed) / flex);
+      const tw = ws.reduce((a, b) => a + b, 0) + gap * (nc - 1);
+      let x0 = 12.82 - (TOT - tw) / 2; const xs = ws.map((w) => { x0 -= w; const x = x0; x0 -= gap; return x; });
+      ms.cols.forEach((t, k) => T(t, { shape: pres.shapes.RECTANGLE, x: xs[k], y, w: ws[k], h: 0.5, fill: { color: C.dark }, color: C.cream, fontSize: String(t).length > 12 ? 14 : 17, bold: true, align: 'center', margin: 0.02 }));
+      y += 0.55;
+      const all = ms.rows.concat(ms.total ? [ms.total] : []), n = all.length;
+      const avail = 6.62 - y - (ms.note ? 0.75 : 0);
+      const rh = Math.min(0.85, (avail - 0.06 * (n - 1)) / n);
+      all.forEach((r, k) => {
+        const tot = ms.total && k === n - 1;
+        const cells = r.map((txt, c) => {
+          const num = c > 0 && !isTxt(ms.cols[c]);
+          const fill = tot ? 'fff2c8' : c === 0 ? 'e9f4ee' : (k % 2 ? 'f4f8f5' : 'ffffff');
+          const o = { shape: pres.shapes.RECTANGLE, x: xs[c], y, w: ws[c], h: rh, fill: { color: fill }, line: { color: tot ? C.goldL : 'cfe0d6', width: 0.75 }, margin: [0.02, 0.1, 0.02, 0.1] };
+          if (c === 0) return T(String(txt), { ...o, fontSize: 19, bold: true, color: tot ? 'a8741a' : C.dark, align: 'center' });
+          if (num) return T(String(txt), { ...o, fontFace: 'Amiri', fontSize: String(txt).length > 9 ? 17 : 21, bold: true, color: tot ? 'a8741a' : /^(×|—|محجوب|لا)/.test(String(txt)) ? C.bad : C.green, align: 'center' });
+          return T(runs(String(txt), { fontSize: 16, color: C.ink }, C.green), { ...o, align: 'right' });
+        });
+        step(fx(cells, 'wipe', 0, 150));
+        y += rh + 0.06;
+      });
+      if (ms.note) step(fx([T(runs(ms.note, { fontSize: 16, color: C.ink }, 'a8741a'), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x: 0.52, y: 6.62 - 0.62, w: 12.3, h: 0.62, fill: { color: 'fff7e0' }, line: { color: C.goldL, width: 1 }, margin: [0.03, 0.2, 0.03, 0.2] })], 'up'));
+      continue;
+    }
     const rowsData = ms.heirs || ms.madhab;
     const isM = !ms.heirs;
     const colW = isM ? [2.6, 9.6] : [2.7, 2.6, 6.9];
