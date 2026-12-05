@@ -105,6 +105,8 @@ const BOOKS = {
     chip: { sum: 'الشرح', ex: 'الأدلة', quiz: 'نمط اختبار المستويات' },
     ex: { quran: 'الدليل من القرآن الكريم', hadith: 'الدليل من السنة النبوية', poem: 'من الشعر' },
     noteLbl: 'وجه الدلالة', masalaLbl: 'مسألة محلولة',
+    calc: { file: 'حاسبة المواريث.html', from: 4, label: 'افتح حاسبة المواريث', sub: 'أدخل أي مسألة يسأل عنها الطالب، وتُحل خطوة خطوة',
+      note: 'افتح العرض من مجلد «عروض» نفسه؛ فالحاسبة ملف بجانبه وتعمل بلا إنترنت. الرابط يعمل في PowerPoint على الحاسب، لا على الآيباد.' },
   },
   imriti: {
     name: 'نظم الورقات في أصول الفقه', author: 'لشرف الدين يحيى العمريطي (ت بعد ٩٨٩هـ)', short: 'نظم الورقات', dir: 'نظم-الورقات',
@@ -181,7 +183,7 @@ async function build(lessonFile, outDir) {
     ['home', 'FaHome', 'ffffff'], ['matn', 'FaScroll', C.gold], ['sum', 'FaLightbulb', C.gold],
     ['map', 'FaProjectDiagram', C.gold], ['quiz', 'FaClipboardCheck', C.gold], ['ans', 'FaKey', C.gold],
     ['quran', 'FaBookOpen', C.green], ['hadith', 'FaMosque', C.green], ['poem', 'FaFeatherAlt', C.green],
-    ['click', 'FaHandPointer', C.gold],
+    ['click', 'FaHandPointer', C.gold], ['calc', 'FaCalculator', C.dark], ['calcW', 'FaCalculator', C.goldL],
   ]) ICON[k] = await icon(n, c);
 
   const pres = new pptxgen();
@@ -286,6 +288,14 @@ async function build(lessonFile, outDir) {
   });
   step(agendaItems.flatMap((a, i) => fx([a.ring, a.ic, a.card], 'up', i * 180)), { auto: true });
   homeButton(true);
+  // زر حاسبة المواريث (ملف HTML بجانب العرض، برابط نسبي)
+  const CLEAR = 'image/png;base64,' + (await sharp({ create: { width: 4, height: 4, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 0 } } }).png().toBuffer()).toString('base64');
+  const CALC = BK.calc && { url: encodeURI(BK.calc.file), tooltip: 'افتح ' + BK.calc.file };
+  if (CALC) {
+    T(BK.calc.label, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.22, x: 0.55, y: 6.05, w: 3.4, h: 0.55, fill: { color: C.goldL }, line: { color: C.cream, width: 1.25 }, color: C.dark, bold: true, fontSize: 15, align: 'center', margin: [0.02, 0.5, 0.02, 0.1], shadow: shadow() });
+    I({ data: ICON.calc, x: 3.45, y: 6.155, w: 0.34, h: 0.34 });
+    I({ data: CLEAR, x: 0.55, y: 6.05, w: 3.4, h: 0.55, hyperlink: CALC });
+  }
   const agendaManifest = cur.m;
 
   function section(key) {
@@ -625,6 +635,16 @@ async function build(lessonFile, outDir) {
 
   // ===== ٦) التقويم =====
   section('quiz');
+  // شريحة الحاسبة في أول قسم المسائل (من الدرس calc.from فما بعد)
+  if (CALC && !L.comprehensive && L.no >= (BK.calc.from || 1)) {
+    frame('example', 'حاسبة المواريث', sn('quiz'), 'أداة المعلم');
+    const btn = T(BK.calc.label, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.35, x: 2.4, y: 2.35, w: 8.53, h: 1.6, fill: { color: C.dark }, line: { color: C.goldL, width: 3 }, fontFace: HEAD, fontSize: 44, bold: true, color: C.cream, align: 'center', margin: [0.1, 1.3, 0.1, 0.3], shadow: shadow() });
+    const ic = I({ data: ICON.calcW, x: 9.85, y: 2.75, w: 0.8, h: 0.8 });
+    const hit = I({ data: CLEAR, x: 2.4, y: 2.35, w: 8.53, h: 1.6, hyperlink: CALC });
+    const sub = T(BK.calc.sub, { x: 1.5, y: 4.2, w: 10.33, h: 0.6, fontSize: 22, color: C.green, bold: true, align: 'center' });
+    const nt = T(BK.calc.note, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x: 2.4, y: 5.35, w: 8.53, h: 0.75, fill: { color: 'fff7e0' }, line: { color: C.goldL, width: 1 }, fontSize: 14, color: C.muted, align: 'center', margin: 0.06 });
+    step([...fx([btn, ic, hit], 'zoom'), ...fx([sub, nt], 'up', 300, 200)], { auto: true });
+  }
   const answers = [];
   const qHead = (i, q) => `السؤال ${AR(i + 1)} · ${q.label}`;
   async function ayahImg(spec, size = 34, maxW = 11.4) {
