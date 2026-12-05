@@ -36,6 +36,26 @@ for (const f of fs.readdirSync(__dirname).filter((x) => /^\d\d\.js$/.test(x)).so
       let ok = J === C.t; for (const x of Object.keys(cur)) if (cur[x] !== (C.s[x] || 0)) ok = false;
       if (!ok) { bad++; console.log(`✗ ${f} ${nm}: الجامعة ${J} ${JSON.stringify(cur)} ≠ ${C.t} ${JSON.stringify(C.s)}`); }
     }
+    for (const C of m.chkK ? [].concat(m.chkK) : []) {
+      // الخنثى المشكل: h بقية الورثة، ks مفاتيح كل خنثى [ذكرًا، أنثى] (null = لا يرث)، mode 'wait' (يُرجى: الأضر ويوقف الباقي) أو 'half' (لا يُرجى: مجموع الحالات)
+      eng++;
+      const gcd = (a, b) => (b ? gcd(b, a % b) : a), n = C.ks.length, cases = [];
+      for (let mask = 0; mask < 1 << n; mask++) {
+        const h = { ...C.h }; const kk = C.ks.map((p, i) => p[(mask >> i) & 1]);
+        kk.forEach((k) => k && (h[k] = (h[k] || 0) + 1));
+        const r = M.solve({ deceased: C.d, heirs: h, estate: 0, opts: C.o || {} }); const g = {}; r.results.forEach((o) => (g[o.key] = (g[o.key] || 0) + o.siham));
+        const per = (k) => (k && h[k] ? (g[k] || 0) / h[k] : 0);
+        const ent = {}; Object.keys(C.h).forEach((k) => (ent[k] = per(k) * C.h[k])); kk.forEach((k, i) => (ent['k' + (i + 1)] = per(k)));
+        cases.push({ T: r.total, ent });
+      }
+      const lcm = cases.reduce((a, c) => (a * c.T) / gcd(a, c.T), 1), got = {}; let J;
+      const keys = Object.keys(cases[0].ent);
+      if (C.mode === 'half') { J = lcm * cases.length; keys.forEach((k) => (got[k] = cases.reduce((a, c) => a + (c.ent[k] * lcm) / c.T, 0))); }
+      else { J = lcm; keys.forEach((k) => (got[k] = Math.min(...cases.map((c) => (c.ent[k] * lcm) / c.T)))); got.mawquf = J - keys.reduce((a, k) => a + got[k], 0); }
+      if (C.div) { J /= C.div; Object.keys(got).forEach((k) => (got[k] /= C.div)); }
+      let ok = J === C.t; for (const k of new Set([...Object.keys(got), ...Object.keys(C.s)])) if ((got[k] || 0) !== (C.s[k] || 0)) ok = false;
+      if (!ok) { bad++; console.log(`✗ ${f} ${nm}: الخنثى ${J} ${JSON.stringify(got)} ≠ ${C.t} ${JSON.stringify(C.s)}`); }
+    }
     if (m.chk) {
       eng++;
       const r = M.solve({ deceased: m.chk.d, heirs: m.chk.h, estate: 0, opts: m.chk.o || {} });
