@@ -296,6 +296,13 @@ async function build(lessonFile, outDir) {
     I({ data: ICON.calc, x: 3.45, y: 6.155, w: 0.34, h: 0.34 });
     I({ data: CLEAR, x: 0.55, y: 6.05, w: 3.4, h: 0.55, hyperlink: CALC });
   }
+  // زر صغير للحاسبة في رأس كل شريحة فيها حساب
+  const calcBtn = () => {
+    if (!CALC) return;
+    T('الحاسبة', { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.2, x: 3.15, y: 0.45, w: 1.55, h: 0.48, fill: { color: C.dark }, line: { color: C.goldL, width: 1.25 }, color: C.cream, bold: true, fontSize: 14, align: 'center', margin: [0.02, 0.42, 0.02, 0.05] });
+    I({ data: ICON.calcW, x: 4.3, y: 0.53, w: 0.32, h: 0.32 });
+    I({ data: CLEAR, x: 3.15, y: 0.45, w: 1.55, h: 0.48, hyperlink: CALC });
+  };
   const agendaManifest = cur.m;
 
   function section(key) {
@@ -509,6 +516,7 @@ async function build(lessonFile, outDir) {
   section('sum');
   for (const sm of L.summary) {
     frame('content', sm.title, sn('sum'), sm.madhab ? 'أقوال المذاهب' : BK.chip.sum);
+    if (sm.calc) calcBtn();
     let y = 1.32;
     if (sm.lead) {
       const h = Math.max(0.75, textH(sm.lead.replace(/\*\*/g, ''), 12.0, 20) + 0.1);
@@ -636,7 +644,7 @@ async function build(lessonFile, outDir) {
   // ===== ٦) التقويم =====
   section('quiz');
   // شريحة الحاسبة في أول قسم المسائل (من الدرس calc.from فما بعد)
-  if (CALC && !L.comprehensive && L.no >= (BK.calc.from || 1)) {
+  if (CALC && !L.comprehensive && (L.no >= (BK.calc.from || 1) || (L.masail || []).some((m) => m.cols))) {
     frame('example', 'حاسبة المواريث', sn('quiz'), 'أداة المعلم');
     const btn = T(BK.calc.label, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.35, x: 2.4, y: 2.35, w: 8.53, h: 1.6, fill: { color: C.dark }, line: { color: C.goldL, width: 3 }, fontFace: HEAD, fontSize: 44, bold: true, color: C.cream, align: 'center', margin: [0.1, 1.3, 0.1, 0.3], shadow: shadow() });
     const ic = I({ data: ICON.calcW, x: 9.85, y: 2.75, w: 0.8, h: 0.8 });
@@ -670,6 +678,7 @@ async function build(lessonFile, outDir) {
   // أمثلة محلولة: المسألة، ثم الورثة صفًّا صفًّا (أو أقوال المذاهب) بالنقر
   for (const [mi, ms] of (L.masail || []).entries()) {
     frame('example', ms.title || `${BK.masalaLbl || 'مثال محلول'} ${AR(mi + 1)}`, sn('quiz'), 'أمثلة');
+    if (ms.cols || ms.calc) calcBtn();
     const qh = Math.max(0.8, textH(ms.q.replace(/\*\*/g, ''), 11.6, 24) + 0.2);
     T(runs(ms.q, { fontSize: 24, bold: true, color: C.dark }, C.green), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 0.52, y: 1.3, w: 12.3, h: qh, fill: { color: 'fff7e0' }, line: { color: C.goldL, width: 1.5 }, margin: [0.08, 0.3, 0.08, 0.3] });
     let y = 1.3 + qh + 0.25;
@@ -727,6 +736,7 @@ async function build(lessonFile, outDir) {
 
   for (const [qi, q] of L.quiz.entries()) {
     frame('quiz', qHead(qi, q), sn('quiz'), BK.chip.quiz);
+    if (q.calc) calcBtn();
     let y = qText(q, 1.3);
     if (q.ayah) y = await putAyah(q.ayah, y);
     if (q.type === 'mcq') {
