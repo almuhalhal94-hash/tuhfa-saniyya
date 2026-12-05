@@ -50,6 +50,16 @@ for (const f of fs.readdirSync(__dirname).filter((x) => /^\d\d\.js$/.test(x)).so
       let ok = J === C.t; for (const k of new Set([...Object.keys(got), ...Object.keys(C.s)])) if ((got[k] || 0) !== (C.s[k] || 0)) ok = false;
       if (!ok) { bad++; console.log(`✗ ${f} ${nm}: الحمل ${J} ${JSON.stringify(got)} ≠ ${C.t} ${JSON.stringify(C.s)}`); }
     }
+    if (m.chkR) {
+      // ذوو الأرحام مع أحد الزوجين: sp 'husband'|'wife' (النصف/الربع لعدم الفرع الوارث)، والباقي لمسألة التنزيل { d, h } بالمحرك (مع الرد)
+      eng++;
+      const C = m.chkR, gcd = (a, b) => (b ? gcd(b, a % b) : a), base = C.sp === 'husband' ? 2 : 4, rem = base - 1;
+      const r = M.solve({ deceased: C.d, heirs: C.h, estate: 0, opts: C.o || {} }); const g = {}; r.results.forEach((o) => (g[o.key] = (g[o.key] || 0) + o.siham));
+      const q = gcd(rem, r.total), J = (base * r.total) / q, got = { [C.sp]: r.total / q };
+      Object.keys(g).forEach((k) => (got[k] = (g[k] * rem) / q));
+      let ok = J === C.t; for (const k of new Set([...Object.keys(got), ...Object.keys(C.s)])) if ((got[k] || 0) !== (C.s[k] || 0)) ok = false;
+      if (!ok) { bad++; console.log(`✗ ${f} ${nm}: الأرحام ${J} ${JSON.stringify(got)} ≠ ${C.t} ${JSON.stringify(C.s)}`); }
+    }
     for (const C of m.chkK ? [].concat(m.chkK) : []) {
       // الخنثى المشكل: h بقية الورثة، ks مفاتيح كل خنثى [ذكرًا، أنثى] (null = لا يرث)، mode 'wait' (يُرجى: الأضر ويوقف الباقي) أو 'half' (لا يُرجى: مجموع الحالات)
       eng++;
