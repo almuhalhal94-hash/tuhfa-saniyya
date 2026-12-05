@@ -248,10 +248,12 @@ async function build(lessonFile, outDir) {
     });
   }
   // إطار الشريحة الفاتحة: عنوان + نجمة القسم + شارة القسم
-  function frame(kind, title, secNo, secTitle) {
+  function frame(kind, title, secNo, secTitle, calc) {
     newSlide(kind, kind === 'map' ? 'map' : 'light');
     T(AR(secNo), { shape: pres.shapes.STAR_8_POINT, x: 12.08, y: 0.32, w: 0.75, h: 0.75, fill: { color: C.gold }, line: { color: 'ffffff', width: 1 }, color: 'ffffff', fontSize: 18, bold: true, align: 'center', margin: 0 });
-    T(title, { x: 3.4, y: 0.3, w: 8.5, h: 0.82, fontFace: HEAD, fontSize: String(title).length > 32 ? Math.max(22, Math.floor(1024 / String(title).length)) : 32, color: C.dark, bold: true, fit: 'shrink' });
+    const tw = calc ? 7.0 : 8.5, tl = String(title).length, lim = calc ? 26 : 32;
+    T(title, { x: 11.9 - tw, y: 0.3, w: tw, h: 0.82, fontFace: HEAD, fontSize: tl > lim ? Math.max(20, Math.floor(lim * 32 / tl)) : 32, color: C.dark, bold: true, fit: 'shrink' });
+    if (calc) calcBtn();
     T(secTitle, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.2, x: 0.5, y: 0.45, w: 2.5, h: 0.48, fill: { color: C.cream }, line: { color: C.goldL, width: 1 }, color: C.dark, fontSize: 14, bold: true, align: 'center' });
     footer(false, secNo);
   }
@@ -515,8 +517,7 @@ async function build(lessonFile, outDir) {
   if (!L.comprehensive) {
   section('sum');
   for (const sm of L.summary) {
-    frame('content', sm.title, sn('sum'), sm.madhab ? 'أقوال المذاهب' : BK.chip.sum);
-    if (sm.calc) calcBtn();
+    frame('content', sm.title, sn('sum'), sm.madhab ? 'أقوال المذاهب' : BK.chip.sum, sm.calc);
     let y = 1.32;
     if (sm.lead) {
       const h = Math.max(0.75, textH(sm.lead.replace(/\*\*/g, ''), 12.0, 20) + 0.1);
@@ -677,8 +678,7 @@ async function build(lessonFile, outDir) {
 
   // أمثلة محلولة: المسألة، ثم الورثة صفًّا صفًّا (أو أقوال المذاهب) بالنقر
   for (const [mi, ms] of (L.masail || []).entries()) {
-    frame('example', ms.title || `${BK.masalaLbl || 'مثال محلول'} ${AR(mi + 1)}`, sn('quiz'), 'أمثلة');
-    if (ms.cols || ms.calc) calcBtn();
+    frame('example', ms.title || `${BK.masalaLbl || 'مثال محلول'} ${AR(mi + 1)}`, sn('quiz'), 'أمثلة', !!(ms.cols || ms.calc));
     const qh = Math.max(0.8, textH(ms.q.replace(/\*\*/g, ''), 11.6, 24) + 0.2);
     T(runs(ms.q, { fontSize: 24, bold: true, color: C.dark }, C.green), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 0.52, y: 1.3, w: 12.3, h: qh, fill: { color: 'fff7e0' }, line: { color: C.goldL, width: 1.5 }, margin: [0.08, 0.3, 0.08, 0.3] });
     let y = 1.3 + qh + 0.25;
@@ -735,8 +735,7 @@ async function build(lessonFile, outDir) {
   }
 
   for (const [qi, q] of L.quiz.entries()) {
-    frame('quiz', qHead(qi, q), sn('quiz'), BK.chip.quiz);
-    if (q.calc) calcBtn();
+    frame('quiz', qHead(qi, q), sn('quiz'), BK.chip.quiz, q.calc);
     let y = qText(q, 1.3);
     if (q.ayah) y = await putAyah(q.ayah, y);
     if (q.type === 'mcq') {
