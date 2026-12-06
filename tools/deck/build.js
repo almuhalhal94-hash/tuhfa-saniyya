@@ -98,6 +98,32 @@ const BOOKS = {
     ex: { quran: 'من القرآن الكريم', hadith: 'مثال من الحديث', poem: 'من الشعر' },
     noteLbl: 'وجه التمثيل',
   },
+  qutrub: {
+    name: 'نظم مثلث قطرب', author: 'لسديد الدين عبد الوهاب بن الحسن المهلبي البهنسي (ت ٦٨٥هـ)', short: 'مثلث قطرب', dir: 'مثلث-قطرب',
+    // التشجير قبل التقويم (الترتيب المعتمد للمتون الجديدة)
+    sec: { matn: 'نص المنظومة', sum: 'الشرح والمعاني', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'الشرح', ex: 'الشواهد', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'شاهد من القرآن الكريم', hadith: 'شاهد من الحديث النبوي', poem: 'شاهد من الشعر العربي' },
+    noteLbl: 'الشاهد', rowsHdr: ['الكلمة', 'ضبطها', 'معناها'],
+  },
+  shadha: {
+    name: 'شذا العرف في فن الصرف', author: 'للشيخ أحمد بن محمد الحملاوي (ت ١٣٥١هـ)', short: 'شذا العرف', dir: 'شذا-العرف',
+    // التشجير قبل التقويم (الترتيب المعتمد للمتون الجديدة)
+    sec: { matn: 'نص الكتاب', sum: 'الشرح والأمثلة', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'الشرح', ex: 'الشواهد الموزونة', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'شاهد من القرآن الكريم', hadith: 'شاهد من الحديث النبوي', poem: 'شاهد من الشعر العربي' },
+    noteLbl: 'الشاهد', rowsHdr: ['الكلمة', 'وزنها', 'بيانه'],
+  },
+  mawarith: {
+    name: 'مباحث في علم المواريث', author: 'للدكتور مصطفى مسلم، أستاذ التفسير وعلوم القرآن سابقًا بجامعة الشارقة', short: 'علم المواريث', dir: 'مباحث-في-علم-المواريث',
+    // التشجير قبل التقويم (الترتيب المعتمد للمتون الجديدة)
+    sec: { matn: 'نص الكتاب', sum: 'الشرح والأمثلة', map: 'التشجير', quiz: 'المسائل والتقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'الشرح', ex: 'الأدلة', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'الدليل من القرآن الكريم', hadith: 'الدليل من السنة النبوية', poem: 'من الشعر' },
+    noteLbl: 'وجه الدلالة', masalaLbl: 'مسألة محلولة',
+    calc: { file: 'حاسبة المواريث.html', from: 4, label: 'افتح حاسبة المواريث', sub: 'أدخل أي مسألة يسأل عنها الطالب، وتُحل خطوة خطوة',
+      note: 'افتح العرض من مجلد «عروض» نفسه؛ فالحاسبة ملف بجانبه وتعمل بلا إنترنت. الرابط يعمل في PowerPoint على الحاسب، لا على الآيباد.' },
+  },
   imriti: {
     name: 'نظم الورقات في أصول الفقه', author: 'لشرف الدين يحيى العمريطي (ت بعد ٩٨٩هـ)', short: 'نظم الورقات', dir: 'نظم-الورقات',
     sec: { matn: 'نص المنظومة', sum: 'الشرح والأمثلة', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
@@ -173,7 +199,7 @@ async function build(lessonFile, outDir) {
     ['home', 'FaHome', 'ffffff'], ['matn', 'FaScroll', C.gold], ['sum', 'FaLightbulb', C.gold],
     ['map', 'FaProjectDiagram', C.gold], ['quiz', 'FaClipboardCheck', C.gold], ['ans', 'FaKey', C.gold],
     ['quran', 'FaBookOpen', C.green], ['hadith', 'FaMosque', C.green], ['poem', 'FaFeatherAlt', C.green],
-    ['click', 'FaHandPointer', C.gold],
+    ['click', 'FaHandPointer', C.gold], ['calc', 'FaCalculator', C.dark], ['calcW', 'FaCalculator', C.goldL],
   ]) ICON[k] = await icon(n, c);
 
   const pres = new pptxgen();
@@ -238,10 +264,12 @@ async function build(lessonFile, outDir) {
     });
   }
   // إطار الشريحة الفاتحة: عنوان + نجمة القسم + شارة القسم
-  function frame(kind, title, secNo, secTitle) {
+  function frame(kind, title, secNo, secTitle, calc) {
     newSlide(kind, kind === 'map' ? 'map' : 'light');
     T(AR(secNo), { shape: pres.shapes.STAR_8_POINT, x: 12.08, y: 0.32, w: 0.75, h: 0.75, fill: { color: C.gold }, line: { color: 'ffffff', width: 1 }, color: 'ffffff', fontSize: 18, bold: true, align: 'center', margin: 0 });
-    T(title, { x: 3.4, y: 0.3, w: 8.5, h: 0.82, fontFace: HEAD, fontSize: String(title).length > 32 ? Math.max(22, Math.floor(1024 / String(title).length)) : 32, color: C.dark, bold: true, fit: 'shrink' });
+    const tw = calc ? 7.0 : 8.5, tl = String(title).length, lim = calc ? 26 : 32;
+    T(title, { x: 11.9 - tw, y: 0.3, w: tw, h: 0.82, fontFace: HEAD, fontSize: tl > lim ? Math.max(20, Math.floor(lim * 32 / tl)) : 32, color: C.dark, bold: true, fit: 'shrink' });
+    if (calc) calcBtn();
     T(secTitle, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.2, x: 0.5, y: 0.45, w: 2.5, h: 0.48, fill: { color: C.cream }, line: { color: C.goldL, width: 1 }, color: C.dark, fontSize: 14, bold: true, align: 'center' });
     footer(false, secNo);
   }
@@ -278,6 +306,21 @@ async function build(lessonFile, outDir) {
   });
   step(agendaItems.flatMap((a, i) => fx([a.ring, a.ic, a.card], 'up', i * 180)), { auto: true });
   homeButton(true);
+  // زر حاسبة المواريث (ملف HTML بجانب العرض، برابط نسبي)
+  const CLEAR = 'image/png;base64,' + (await sharp({ create: { width: 4, height: 4, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 0 } } }).png().toBuffer()).toString('base64');
+  const CALC = BK.calc && { url: encodeURI(BK.calc.file), tooltip: 'افتح ' + BK.calc.file };
+  if (CALC) {
+    T(BK.calc.label, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.22, x: 0.55, y: 6.05, w: 3.4, h: 0.55, fill: { color: C.goldL }, line: { color: C.cream, width: 1.25 }, color: C.dark, bold: true, fontSize: 15, align: 'center', margin: [0.02, 0.5, 0.02, 0.1], shadow: shadow() });
+    I({ data: ICON.calc, x: 3.45, y: 6.155, w: 0.34, h: 0.34 });
+    I({ data: CLEAR, x: 0.55, y: 6.05, w: 3.4, h: 0.55, hyperlink: CALC });
+  }
+  // زر صغير للحاسبة في رأس كل شريحة فيها حساب
+  const calcBtn = () => {
+    if (!CALC) return;
+    T('الحاسبة', { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.2, x: 3.15, y: 0.45, w: 1.55, h: 0.48, fill: { color: C.dark }, line: { color: C.goldL, width: 1.25 }, color: C.cream, bold: true, fontSize: 14, align: 'center', margin: [0.02, 0.42, 0.02, 0.05] });
+    I({ data: ICON.calcW, x: 4.3, y: 0.53, w: 0.32, h: 0.32 });
+    I({ data: CLEAR, x: 3.15, y: 0.45, w: 1.55, h: 0.48, hyperlink: CALC });
+  };
   const agendaManifest = cur.m;
 
   function section(key) {
@@ -461,7 +504,7 @@ async function build(lessonFile, outDir) {
     let groups = [M];
     if (fit(M) < 22 && n > 1) {
       let pick = null;
-      for (let k = 2; k <= Math.min(n, 8); k++) { const r = part(k); if (r && (!pick || r[0] > pick[0])) pick = r; if (r && r[0] >= 20) { pick = r; break; } }
+      for (let k = 2; k <= Math.min(n, 14); k++) { const r = part(k); if (r && (!pick || r[0] > pick[0])) pick = r; if (r && r[0] >= 20) { pick = r; break; } }
       if (pick) groups = pick[1];
     }
     groups.forEach((paras, gi) => {
@@ -490,7 +533,7 @@ async function build(lessonFile, outDir) {
   if (!L.comprehensive) {
   section('sum');
   for (const sm of L.summary) {
-    frame('content', sm.title, sn('sum'), sm.madhab ? 'أقوال المذاهب' : BK.chip.sum);
+    frame('content', sm.title, sn('sum'), sm.madhab ? 'أقوال المذاهب' : BK.chip.sum, sm.calc);
     let y = 1.32;
     if (sm.lead) {
       const h = Math.max(0.75, textH(sm.lead.replace(/\*\*/g, ''), 12.0, 20) + 0.1);
@@ -617,6 +660,16 @@ async function build(lessonFile, outDir) {
 
   // ===== ٦) التقويم =====
   section('quiz');
+  // شريحة الحاسبة في أول قسم المسائل (من الدرس calc.from فما بعد)
+  if (CALC && !L.comprehensive && (L.no >= (BK.calc.from || 1) || (L.masail || []).some((m) => m.cols))) {
+    frame('example', 'حاسبة المواريث', sn('quiz'), 'أداة المعلم');
+    const btn = T(BK.calc.label, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.35, x: 2.4, y: 2.35, w: 8.53, h: 1.6, fill: { color: C.dark }, line: { color: C.goldL, width: 3 }, fontFace: HEAD, fontSize: 44, bold: true, color: C.cream, align: 'center', margin: [0.1, 1.3, 0.1, 0.3], shadow: shadow() });
+    const ic = I({ data: ICON.calcW, x: 9.85, y: 2.75, w: 0.8, h: 0.8 });
+    const hit = I({ data: CLEAR, x: 2.4, y: 2.35, w: 8.53, h: 1.6, hyperlink: CALC });
+    const sub = T(BK.calc.sub, { x: 1.5, y: 4.2, w: 10.33, h: 0.6, fontSize: 22, color: C.green, bold: true, align: 'center' });
+    const nt = T(BK.calc.note, { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x: 2.4, y: 5.35, w: 8.53, h: 0.75, fill: { color: 'fff7e0' }, line: { color: C.goldL, width: 1 }, fontSize: 14, color: C.muted, align: 'center', margin: 0.06 });
+    step([...fx([btn, ic, hit], 'zoom'), ...fx([sub, nt], 'up', 300, 200)], { auto: true });
+  }
   const answers = [];
   const qHead = (i, q) => `السؤال ${AR(i + 1)} · ${q.label}`;
   async function ayahImg(spec, size = 34, maxW = 11.4) {
@@ -641,10 +694,40 @@ async function build(lessonFile, outDir) {
 
   // أمثلة محلولة: المسألة، ثم الورثة صفًّا صفًّا (أو أقوال المذاهب) بالنقر
   for (const [mi, ms] of (L.masail || []).entries()) {
-    frame('example', `مثال محلول ${AR(mi + 1)}`, sn('quiz'), 'أمثلة');
+    frame('example', ms.title || `${BK.masalaLbl || 'مثال محلول'} ${AR(mi + 1)}`, sn('quiz'), 'أمثلة', !!(ms.cols || ms.calc));
     const qh = Math.max(0.8, textH(ms.q.replace(/\*\*/g, ''), 11.6, 24) + 0.2);
     T(runs(ms.q, { fontSize: 24, bold: true, color: C.dark }, C.green), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 0.52, y: 1.3, w: 12.3, h: qh, fill: { color: 'fff7e0' }, line: { color: C.goldL, width: 1.5 }, margin: [0.08, 0.3, 0.08, 0.3] });
     let y = 1.3 + qh + 0.25;
+    if (ms.cols) { // جدول مسألة: أعمدة حرة (الوارث، الفرض، أصل المسألة، التصحيح…) وصف المجموع
+      const nc = ms.cols.length, TOT = 12.3, gap = 0.05;
+      const isTxt = (h) => /البيان|التعليل|السبب|الحكم/.test(h);
+      let ws = ms.w ? ms.w.slice() : ms.cols.map((h, c) => (c === 0 ? 2.8 : isTxt(h) ? 0 : 1.75));
+      const fixed = ws.reduce((a, b) => a + b, 0) + gap * (nc - 1), flex = ws.filter((x) => !x).length;
+      if (flex) ws = ws.map((x) => x || (TOT - fixed) / flex);
+      const tw = ws.reduce((a, b) => a + b, 0) + gap * (nc - 1);
+      let x0 = 12.82 - (TOT - tw) / 2; const xs = ws.map((w) => { x0 -= w; const x = x0; x0 -= gap; return x; });
+      ms.cols.forEach((t, k) => T(t, { shape: pres.shapes.RECTANGLE, x: xs[k], y, w: ws[k], h: 0.5, fill: { color: C.dark }, color: C.cream, fontSize: String(t).length > 12 ? 14 : 17, bold: true, align: 'center', margin: 0.02 }));
+      y += 0.55;
+      const all = ms.rows.concat(ms.total ? [ms.total] : []), n = all.length;
+      const avail = 6.62 - y - (ms.note ? 0.75 : 0);
+      const rh = Math.min(0.85, (avail - 0.06 * (n - 1)) / n);
+      all.forEach((r, k) => {
+        const tot = ms.total && k === n - 1;
+        const cells = r.map((txt, c) => {
+          const num = c > 0 && !isTxt(ms.cols[c]);
+          const fill = tot ? 'fff2c8' : c === 0 ? 'e9f4ee' : (k % 2 ? 'f4f8f5' : 'ffffff');
+          const o = { shape: pres.shapes.RECTANGLE, x: xs[c], y, w: ws[c], h: rh, fill: { color: fill }, line: { color: tot ? C.goldL : 'cfe0d6', width: 0.75 }, margin: [0.02, 0.1, 0.02, 0.1] };
+          const sm = rh < 0.48 ? 0.8 : 1;
+          if (c === 0) return T(String(txt), { ...o, fontSize: Math.round(19 * sm), bold: true, color: tot ? 'a8741a' : C.dark, align: 'center' });
+          if (num) return T(String(txt), { ...o, fontFace: 'Amiri', fontSize: Math.round((String(txt).length > 9 ? 17 : 21) * sm), bold: true, color: tot ? 'a8741a' : /^(×|—|محجوب|لا)/.test(String(txt)) ? C.bad : C.green, align: 'center' });
+          return T(runs(String(txt), { fontSize: 16, color: C.ink }, C.green), { ...o, align: 'right' });
+        });
+        step(fx(cells, 'wipe', 0, 150));
+        y += rh + 0.06;
+      });
+      if (ms.note) step(fx([T(runs(ms.note, { fontSize: 16, color: C.ink }, 'a8741a'), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x: 0.52, y: 6.62 - 0.62, w: 12.3, h: 0.62, fill: { color: 'fff7e0' }, line: { color: C.goldL, width: 1 }, margin: [0.03, 0.2, 0.03, 0.2] })], 'up'));
+      continue;
+    }
     const rowsData = ms.heirs || ms.madhab;
     const isM = !ms.heirs;
     const colW = isM ? [2.6, 9.6] : [2.7, 2.6, 6.9];
@@ -669,7 +752,7 @@ async function build(lessonFile, outDir) {
   }
 
   for (const [qi, q] of L.quiz.entries()) {
-    frame('quiz', qHead(qi, q), sn('quiz'), BK.chip.quiz);
+    frame('quiz', qHead(qi, q), sn('quiz'), BK.chip.quiz, q.calc);
     let y = qText(q, 1.3);
     if (q.ayah) y = await putAyah(q.ayah, y);
     if (q.type === 'mcq') {
