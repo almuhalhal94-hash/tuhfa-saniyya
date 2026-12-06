@@ -98,6 +98,14 @@ const BOOKS = {
     ex: { quran: 'من القرآن الكريم', hadith: 'مثال من الحديث', poem: 'من الشعر' },
     noteLbl: 'وجه التمثيل',
   },
+  shadha: {
+    name: 'شذا العرف في فن الصرف', author: 'للشيخ أحمد بن محمد الحملاوي (ت ١٣٥١هـ)', short: 'شذا العرف', dir: 'شذا-العرف',
+    // التشجير قبل التقويم (الترتيب المعتمد للمتون الجديدة)
+    sec: { matn: 'نص الكتاب', sum: 'الشرح والأمثلة', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'الشرح', ex: 'الشواهد الموزونة', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'شاهد من القرآن الكريم', hadith: 'شاهد من الحديث النبوي', poem: 'شاهد من الشعر العربي' },
+    noteLbl: 'الشاهد', rowsHdr: ['الكلمة', 'وزنها', 'بيانه'],
+  },
   mawarith: {
     name: 'مباحث في علم المواريث', author: 'للدكتور مصطفى مسلم، أستاذ التفسير وعلوم القرآن سابقًا بجامعة الشارقة', short: 'علم المواريث', dir: 'مباحث-في-علم-المواريث',
     // التشجير قبل التقويم (الترتيب المعتمد للمتون الجديدة)
@@ -488,7 +496,7 @@ async function build(lessonFile, outDir) {
     let groups = [M];
     if (fit(M) < 22 && n > 1) {
       let pick = null;
-      for (let k = 2; k <= Math.min(n, 8); k++) { const r = part(k); if (r && (!pick || r[0] > pick[0])) pick = r; if (r && r[0] >= 20) { pick = r; break; } }
+      for (let k = 2; k <= Math.min(n, 14); k++) { const r = part(k); if (r && (!pick || r[0] > pick[0])) pick = r; if (r && r[0] >= 20) { pick = r; break; } }
       if (pick) groups = pick[1];
     }
     groups.forEach((paras, gi) => {
