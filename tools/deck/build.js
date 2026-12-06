@@ -469,7 +469,7 @@ async function build(lessonFile, outDir) {
     let groups = [M];
     if (fit(M) < 22 && n > 1) {
       let pick = null;
-      for (let k = 2; k <= Math.min(n, 8); k++) { const r = part(k); if (r && (!pick || r[0] > pick[0])) pick = r; if (r && r[0] >= 20) { pick = r; break; } }
+      for (let k = 2; k <= Math.min(n, 14); k++) { const r = part(k); if (r && (!pick || r[0] > pick[0])) pick = r; if (r && r[0] >= 20) { pick = r; break; } }
       if (pick) groups = pick[1];
     }
     groups.forEach((paras, gi) => {
