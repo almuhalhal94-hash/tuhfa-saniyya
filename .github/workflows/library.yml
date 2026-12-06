@@ -18,6 +18,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    # يعمل فقط بعد جعل المستودع عامًّا (Pages والتنزيل المجاني للمستودعات العامة)
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
