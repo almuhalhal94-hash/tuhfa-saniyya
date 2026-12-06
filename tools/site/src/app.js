@@ -168,7 +168,7 @@ route(/^book-([a-z0-9]+)$/, async (key) => {
       ${parts.map((p) => `<section class="part">${p.part ? `<h2>${esc(p.part)}</h2>` : '<h2>الختام</h2>'}<ul class="lessons">${p.items.map((l) => `
         <li class="les${l.comp ? ' comp' : ''}" data-t="${esc(l.title)}"><span class="no">${l.comp ? '★' : AR(l.no)}</span>
           <div><a class="t" href="#lesson-${key}-${l.no}">${esc(l.title)}</a><div class="tags">${l.ev ? `<span>${AR(l.ev)} دليلًا</span>` : ''}${l.q ? `<span>${AR(l.q)} أسئلة</span>` : ''}</div></div>
-          <div class="dl"><a class="btn sm ghost" href="#lesson-${key}-${l.no}">${I('read')} اقرأ</a>${l.dk ? `<a class="btn sm line" href="${url(`${b.dir}/عروض/${l.fn}.pptx`)}" target="_blank" rel="noopener" title="العرض التفاعلي ${fmtSize(l.dk)}">${I('slides')} العرض</a>` : ''}${l.pdf ? `<a class="btn sm line" href="${url(`${b.dir}/مذكرات/PDF/غير محلولة/${l.fn}.pdf`)}" target="_blank" rel="noopener" title="مذكرة الطالب ${fmtSize(l.pdf)}">${I('pdf')} المذكرة</a>` : ''}</div></li>`).join('')}</ul></section>`).join('')}
+          <div class="dl"><a class="btn sm ghost" href="#lesson-${key}-${l.no}">${I('read')} اقرأ</a>${l.dk ? `<a class="btn sm line" href="${url(`${b.dir}/عروض/${l.fn}.pptx`)}" target="_blank" rel="noopener" title="العرض التفاعلي ${fmtSize(l.dk)}">${I('slides')} العرض</a>` : ''}${l.pdf ? `<a class="btn sm line" href="${url(`${b.dir}/مذكرات/PDF/غير محلولة/${l.fn}.pdf`)}" target="_blank" rel="noopener" title="مذكرة الطالب ${fmtSize(l.pdf)}">${I('pdf')} المذكرة</a>` : ''}<button type="button" class="btn sm line" data-more="${l.no}" aria-expanded="false">كل الملفات</button></div><ul class="files more" hidden></ul></li>`).join('')}</ul></section>`).join('')}
     </div>
     <aside class="side" style="display:grid;gap:16px">
       <div class="card pkg"><h3>الحقيبة كاملة</h3><p>العروض التفاعلية، والمذكرات بكل صيغها، والفهرس — في ملف واحد.</p>${CAT.packageBase ? `<a class="btn gold" style="width:100%" href="${pkgUrl(b)}" target="_blank" rel="noopener">${I('dl')} تنزيل ${b.pkg.n ? fmtSize(b.pkg.n) : 'الحقيبة'}</a>` : `<span class="btn gold" style="width:100%;opacity:.75;cursor:default">تُتاح للتنزيل عند إطلاق الموقع</span>`}</div>
@@ -176,6 +176,11 @@ route(/^book-([a-z0-9]+)$/, async (key) => {
       <div class="card"><h3>للعرض في الفصل</h3><p class="small" style="margin:0">العروض تعمل على PowerPoint في الحاسب. ثبّت خطوط العروض مرة واحدة على جهاز العرض؛ وهي في مجلد «خطوط» داخل حقيبة التحفة السنية.</p></div>
     </aside>
   </div>`;
+  $$('[data-more]').forEach((bt) => bt.onclick = async () => {
+    const ul = bt.closest('.les').querySelector('.more'); const open = ul.hidden;
+    if (open && !ul.children.length) { const L = await lesson(key, +bt.dataset.more); ul.innerHTML = (L.files.deck ? fileLink(L.files.deck) : '') + L.files.memo.map((m) => fileLink(m)).join(''); }
+    ul.hidden = !open; bt.setAttribute('aria-expanded', String(open)); bt.textContent = open ? 'إخفاء' : 'كل الملفات';
+  });
   $('#lf').oninput = (e) => { const v = e.target.value.trim(); $$('.les').forEach((li) => li.hidden = !!v && !li.dataset.t.includes(v)); };
 });
 

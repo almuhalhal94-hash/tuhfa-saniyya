@@ -160,7 +160,7 @@ function bookExtras(dir, short) {
   }
   for (const f of fs.readdirSync(dir)) {
     if (!/\.(pdf|pptx)$/i.test(f) || /خطة|البرومت/.test(f)) continue;
-    if (OTHERS.some((o) => o !== short && f.includes(o))) { STRAY.push({ f: path.join(dir, f), name: f }); continue; }
+    if (!f.includes(short) && OTHERS.some((o) => o !== short && f.includes(o))) { STRAY.push({ f: path.join(dir, f), name: f }); continue; }
     ex.push({ p: rel(path.join(dir, f)), n: size(path.join(dir, f)), l: f.replace(/\.(pdf|pptx)$/i, '').replace(/^[‎⁨⁩\s]+|[‎⁨⁩\s]+$/g, '') });
   }
   return ex;
@@ -225,7 +225,7 @@ async function main() {
   }
   books.sort((a, b) => ((FAN_ORDER.indexOf(a.fan) + 99) % 99) - ((FAN_ORDER.indexOf(b.fan) + 99) % 99) || keys.indexOf(a.key) - keys.indexOf(b.key));
   // ملفات وُضعت في مجلد كتاب آخر تُنسب إلى كتابها
-  for (const st of STRAY) { const b = books.find((x) => st.name.includes(x.short)); if (b) b.extras.push({ p: rel(st.f), n: size(st.f), l: st.name.replace(/\.(pdf|pptx)$/i, '').replace(/[\u200e\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim() }); }
+  for (const st of STRAY) { const b = books.filter((x) => st.name.includes(x.short)).sort((p, q) => q.short.length - p.short.length)[0]; if (b) b.extras.push({ p: rel(st.f), n: size(st.f), l: st.name.replace(/\.(pdf|pptx)$/i, '').replace(/[\u200e\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim() }); }
   // أحجام الحزم إن كانت مبنية محليًّا (packages/<key>.zip)
   const sz = path.join(ROOT, '_packages', 'sizes.json');
   const SZ = exists(sz) ? JSON.parse(fs.readFileSync(sz, 'utf8')) : {};
