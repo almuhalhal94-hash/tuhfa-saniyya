@@ -30,6 +30,10 @@ const BOOKS = {
     sec: { matn: ['اقرأ المنظومة', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأمثلة', 'أمثلة حديثية بمصادرها'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   qutrub: { hadithLead: '', name: 'نظم مثلث قطرب', short: 'مثلث قطرب', dir: 'مثلث-قطرب', lessons: 'qutrub', subject: 'في اللغة', unit: 'درسًا', noteLbl: 'الشاهد',
     sec: { matn: ['اقرأ المنظومة', ''], sum: ['افهم', 'الشرح والمعاني'], ex: ['تأمّل الشواهد', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
+  shadha: { hadithLead: '', name: 'شذا العرف في فن الصرف', short: 'شذا العرف', dir: 'شذا-العرف', lessons: 'shadha', subject: 'في علم الصرف', unit: 'درسًا', noteLbl: 'الشاهد',
+    sec: { matn: ['اقرأ نص الكتاب', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الشواهد', 'كلمات موزونة من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
+  mawarith: { hadithLead: '', name: 'مباحث في علم المواريث', short: 'علم المواريث', dir: 'مباحث-في-علم-المواريث', lessons: 'mawarith', subject: 'في علم الفرائض', unit: 'درسًا', noteLbl: 'وجه الدلالة', masalaLbl: 'مسألة',
+    sec: { matn: ['اقرأ نص الكتاب', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], masail: ['مسائل محلولة', 'تطبيق القواعد على مسائل'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   imriti: { hadithLead: '', name: 'نظم الورقات في أصول الفقه', short: 'نظم الورقات', dir: 'نظم-الورقات', lessons: 'imriti', subject: 'في أصول الفقه', unit: 'درسًا', noteLbl: 'وجه الدلالة',
     sec: { matn: ['اقرأ المنظومة', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
 };
@@ -126,8 +130,10 @@ function htmlBody(P, solved) {
         <div class="irb">${e.rows.map((r) => `<p><b>${esc(r[0])}:</b> ${md(r[2])}</p>`).join('')}</div></div>`;
     }).join('')}</div>`);
     if (key === 'masail') sec(n, key, `<div class="exs">${P.masail.map((m, j) => {
+      if (m.cols) return `<div class="ms"><p class="mq"><span class="mn">مسألة ${AR(j + 1)}</span>${md(m.q)}</p><table class="mt"><thead><tr>${m.cols.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${m.rows.concat(m.total ? [m.total] : []).map((r, k) =>
+        `<tr${m.total && k === m.rows.length ? ' class="tot"' : ''}>${r.map((c, i) => i === 0 ? `<td class="mh">${esc(String(c))}</td>` : `<td${/البيان|التعليل|السبب|الحكم/.test(m.cols[i]) ? '' : ' class="num"'}>${md(String(c))}</td>`).join('')}</tr>`).join('')}</tbody></table>${m.note ? `<p class="mnote">${md(m.note)}</p>` : ''}</div>`;
       const isM = !m.heirs, rows = m.heirs || m.madhab;
-      return `<div class="ms"><p class="mq"><span class="mn">مثال ${AR(j + 1)}</span>${md(m.q)}</p><table class="mt"><thead><tr>${(isM ? ['المذهب', 'الحكم'] : ['الوارث', 'الحكم', 'التعليل']).map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) =>
+      return `<div class="ms"><p class="mq"><span class="mn">${BKC.masalaLbl || 'مثال'} ${AR(j + 1)}</span>${md(m.q)}</p><table class="mt"><thead><tr>${(isM ? ['المذهب', 'الحكم'] : ['الوارث', 'الحكم', 'التعليل']).map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) =>
         isM ? `<tr><td class="mh" style="--k:${MADHAB[r[0]] || '#0a6e4b'}">${esc(r[0])}</td><td>${md(r[1])}</td></tr>`
           : `<tr><td class="mh">${esc(r[0])}</td><td class="${/^لا/.test(r[1]) ? 'no' : 'ok'}">${esc(r[1])}</td><td>${md(r[2])}</td></tr>`).join('')}</tbody></table>${m.note ? `<p class="mnote">${md(m.note)}</p>` : ''}</div>`;
     }).join('')}</div>`);
@@ -269,7 +275,7 @@ table.sort{width:calc(100% - 9mm);margin-right:9mm;border-collapse:collapse;font
 .mn{background:#0a6e4b;color:#fff;border-radius:10mm;padding:0 3mm;font-size:9pt;margin-inline-end:2mm}
 table.mt{width:100%;border-collapse:collapse;font-size:10.2pt}.mt th{background:#eef7f2;color:#053524;padding:1mm 2mm;text-align:right}
 .mt td{border-bottom:1px solid #eef1ef;padding:1mm 2mm;vertical-align:top}.mt td.mh{font-weight:800;color:#053524;white-space:nowrap;width:28mm}
-.mt td.mh[style]{color:#fff;background:var(--k);border-radius:1.5mm;text-align:center}
+.mt td.num{text-align:center;font-family:Amiri,serif;font-weight:700;font-size:11.5pt;color:#0a6e4b}.mt tr.tot td{background:#fff2c8;color:#a8741a;font-weight:800}.mt td.mh[style]{color:#fff;background:var(--k);border-radius:1.5mm;text-align:center}
 .mt td.ok{color:#1e8e4f;font-weight:800;white-space:nowrap}.mt td.no{color:#c0392b;font-weight:800;white-space:nowrap}
 .mnote{margin-top:1.5mm;font-size:9.6pt;color:#5f6f66}
 .foot{text-align:center;color:#a8741a;font-family:Amiri;font-weight:700;margin-top:8mm}
@@ -428,10 +434,28 @@ function docxBody(P, solved, img) {
       body.push(gap(100));
     });
     if (key === 'masail') P.masail.forEach((m, j) => {
+      if (m.cols) {
+        const txt = (h) => /البيان|التعليل|السبب|الحكم/.test(h);
+        const nt = m.cols.filter(txt).length, base = m.cols.map((h, c) => (c === 0 ? 2100 : txt(h) ? 0 : 1250));
+        const rest = W - base.reduce((a, b) => a + b, 0), ws = base.map((x) => x || Math.floor(rest / Math.max(1, nt)));
+        if (!nt) ws[0] += rest;
+        const bd = B('#e2e8e5', 6);
+        body.push(Pp([R(` مسألة ${AR(j + 1)} `, { bold: true, size: 9.5, color: '#ffffff', bg: '#0a6e4b' }), R('  '), ...MR(m.q, { bold: true, size: 11 }, '#0a6e4b')], { keepNext: true, before: 120, after: 60, bg: '#fff7e0' }));
+        const all = m.rows.concat(m.total ? [m.total] : []);
+        body.push(table([
+          new D.TableRow({ tableHeader: true, cantSplit: true, children: m.cols.map((h, c) => cell([Pp([R(h, { bold: true, color: '#053524', size: 10.5 })], { center: true, after: 0, keepNext: true })], { w: ws[c], bg: '#eef7f2', mt: 30, mb: 30 })) }),
+          ...all.map((r, k) => { const tot = m.total && k === all.length - 1; return new D.TableRow({ cantSplit: true, children: r.map((v, c) => c === 0 || !txt(m.cols[c])
+            ? cell([Pp([R(String(v), { bold: true, font: c ? FN.amiri : undefined, color: tot ? '#a8741a' : c ? '#0a6e4b' : '#053524', size: c ? 12 : 10.5 })], { center: true, after: 0 })], { w: ws[c], bg: tot ? '#fff2c8' : undefined, mt: 30, mb: 30 })
+            : cell([Pp(MR(String(v), { size: 10 }), { after: 0 })], { w: ws[c], bg: tot ? '#fff2c8' : undefined, mt: 30, mb: 30 })) }); }),
+        ], ws, { borders: { ...NOBORDERS, insideHorizontal: bd, insideVertical: bd, bottom: bd, top: bd } }));
+        if (m.note) body.push(Pp(MR(m.note, { size: 9.6, color: '#5f6f66' }), { before: 40 }));
+        body.push(gap(80));
+        return;
+      }
       const isM = !m.heirs, rows = m.heirs || m.madhab;
       const ws = isM ? [2200, W - 2200] : [2300, 1700, W - 4000];
       const bd = B('#e2e8e5', 6);
-      body.push(Pp([R(` مثال ${AR(j + 1)} `, { bold: true, size: 9.5, color: '#ffffff', bg: '#0a6e4b' }), R('  '), ...MR(m.q, { bold: true, size: 11 }, '#0a6e4b')], { keepNext: true, before: 120, after: 60, bg: '#fff7e0' }));
+      body.push(Pp([R(` ${BKC.masalaLbl || 'مثال'} ${AR(j + 1)} `, { bold: true, size: 9.5, color: '#ffffff', bg: '#0a6e4b' }), R('  '), ...MR(m.q, { bold: true, size: 11 }, '#0a6e4b')], { keepNext: true, before: 120, after: 60, bg: '#fff7e0' }));
       body.push(table([
         new D.TableRow({ tableHeader: true, cantSplit: true, children: (isM ? ['المذهب', 'الحكم'] : ['الوارث', 'الحكم', 'التعليل']).map((h, c) => cell([Pp([R(h, { bold: true, color: '#053524', size: 10.5 })], { after: 0, keepNext: true })], { w: ws[c], bg: '#eef7f2', mt: 30, mb: 30 })) }),
         ...rows.map((r) => new D.TableRow({ cantSplit: true, children: isM ? [
