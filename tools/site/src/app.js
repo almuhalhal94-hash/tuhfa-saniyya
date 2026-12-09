@@ -106,7 +106,7 @@ function bookCard(b) {
   const cover = `<div class="cover">${STAR}<span class="fanb">${esc(b.fan)}</span><h3>${esc(b.name)}</h3></div>`;
   return `<a class="book" href="#book-${b.key}" data-fan="${esc(b.fan)}">${cover}
     <div class="meta"><b>${esc(b.name)}</b><span class="by">${esc(b.author)}</span>
-    <div class="nums"><span><b>${AR(b.nLessons)}</b> ${b.nLessons > 10 ? 'درسًا' : 'دروس'}</span>${b.hasComp ? '<span>+ التقويم الشامل</span>' : ''}<span><b>${AR(b.q)}</b> سؤالًا</span></div></div></a>`;
+    <div class="nums"><span><b>${AR(b.nLessons)}</b> ${b.nLessons > 10 ? 'درسًا' : 'دروس'}</span>${b.hasComp ? '<span>+ الشامل</span>' : ''}<span><b>${AR(b.q)}</b> سؤالًا</span></div></div></a>`;
 }
 
 route(/^$/, async () => {
@@ -121,11 +121,11 @@ route(/^$/, async () => {
     <div class="chips">${SUGG.map((s) => `<button type="button" class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>
   </div></section>
   <div class="wrap">
-    <div class="stats">
-      <div class="stat"><b>${AR(B.length)}</b><span>كتابًا ومتنًا</span></div>
-      <div class="stat"><b>${AR(nL)}</b><span>درسًا بعروضها ومذكراتها</span></div>
-      <div class="stat"><b>${AR(nQ)}</b><span>سؤال تقويم بإجابته</span></div>
-      <div class="stat"><b>${AR(nE)}</b><span>دليلًا وشاهدًا موثّقًا</span></div>
+    <div class="ledger" aria-label="محتوى المكتبة">
+      <div><b>${AR(B.length)}</b><span>كتابًا ومتنًا</span></div>
+      <div><b>${AR(nL)}</b><span>درسًا بعروضها ومذكراتها</span></div>
+      <div><b>${AR(nQ)}</b><span>سؤال تقويم بإجابته</span></div>
+      <div><b>${AR(nE)}</b><span>دليلًا وشاهدًا موثّقًا</span></div>
     </div>
     <section class="sec" id="books">
       <div class="sec-h"><h2>رفّ الكتب</h2><p>اختر الفن، ثم الكتاب، ثم الدرس.</p></div>
@@ -135,9 +135,9 @@ route(/^$/, async () => {
     <section class="sec" style="padding-top:0">
       <div class="sec-h"><h2>كيف يستفيد المعلم؟</h2></div>
       <div class="grid3">
-        <div class="card step"><span class="n">١</span><div><h3>اعرض الدرس</h3><p>العرض التفاعلي (PowerPoint) لكل درس: المتن، والشرح بالأدلة، والتشجير، والتقويم ونموذج الإجابة. وتقرؤه هنا أيضًا على أي جهاز.</p></div></div>
-        <div class="card step"><span class="n">٢</span><div><h3>وزّع المذكرة</h3><p>مذكرة الطالب لكل درس بصيغ PDF وWord وPowerPoint، غير محلولة للطلاب ومحلولة للمعلم، ومجمّعة في كتاب واحد للطباعة.</p></div></div>
-        <div class="card step"><span class="n">٣</span><div><h3>نزّل الحقيبة كاملة</h3><p>كل كتاب في ملف مضغوط واحد بعروضه ومذكراته وفهرسه، يُحدَّث تلقائيًّا كلما أُضيف إليه جديد.</p></div></div>
+        <div class="card step"><span class="n">${I('slides')}</span><div><h3>اعرض الدرس</h3><p>العرض التفاعلي (PowerPoint) لكل درس: المتن، والشرح بالأدلة، والتشجير، والتقويم ونموذج الإجابة. وتقرؤه هنا أيضًا على أي جهاز.</p></div></div>
+        <div class="card step"><span class="n">${I('pdf')}</span><div><h3>وزّع المذكرة</h3><p>مذكرة الطالب لكل درس بصيغ PDF وWord وPowerPoint، غير محلولة للطلاب ومحلولة للمعلم، ومجمّعة في كتاب واحد للطباعة.</p></div></div>
+        <div class="card step"><span class="n">${I('zip')}</span><div><h3>نزّل الحقيبة كاملة</h3><p>كل كتاب في ملف مضغوط واحد بعروضه ومذكراته وفهرسه، يُحدَّث تلقائيًّا كلما أُضيف إليه جديد.</p></div></div>
       </div>
       ${CAT.calc ? `<div class="card step" style="margin-top:16px"><span class="n">${I('calc')}</span><div><h3>حاسبة المواريث التعليمية</h3><p>أدخل الورثة فتظهر المسألة محلولة خطوة خطوة: الفروض والتعصيب والحجب والتأصيل والعول والرد، على طريقة الدروس. <a href="#calc">افتح الحاسبة</a></p></div></div>` : ''}
     </section>

@@ -38,7 +38,7 @@ const BLD = extractObject(path.join(DECK, 'build.js'), 'BOOKS');
 const EXTRA = CONFIG.books || {};
 
 // ترتيب الفنون في الصفحة الرئيسة
-const FAN_ORDER = ['العقيدة', 'الأذكار', 'الفقه', 'الفرائض', 'أصول الفقه', 'مصطلح الحديث', 'التجويد', 'النحو'];
+const FAN_ORDER = ['العقيدة', 'الأذكار', 'الفقه', 'الفرائض', 'أصول الفقه', 'مصطلح الحديث', 'التجويد', 'النحو', 'الصرف', 'اللغة'];
 
 const QURAN = (() => { try { return require(require.resolve('quran-json/dist/quran.json', { paths: [DECK] })); } catch { return require('quran-json/dist/quran.json'); } })();
 const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
