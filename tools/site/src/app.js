@@ -1,4 +1,4 @@
-import { buildIndex, search, snippet, pickContext } from './search-core.js';
+import { buildIndex, search, snippet, pickContext, hlRanges, norm } from './search-core.js';
 {
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -71,7 +71,7 @@ async function render() {
     const m = h.match(re);
     if (m) {
       const key = h === '' ? 'home' : (h.split('-')[0]);
-      $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === (['book', 'lesson'].includes(key) ? 'home' : key)));
+      $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === (['book', 'lesson', 'notes', 'test'].includes(key) ? 'home' : key === 'terms' ? 'search' : key)));
       try { await fn(...m.slice(1)); } catch (e) { console.error(e); main.innerHTML = `<div class="wrap empty"><p>تعذّر فتح هذه الصفحة.</p><a class="btn" href="#">العودة للرئيسة</a></div>`; }
       window.scrollTo(0, 0);
       main.focus({ preventScroll: true });
@@ -96,6 +96,7 @@ function searchBox(mode = 'search') {
 }
 function bindSearchBox(root, mode = 'search') {
   const f = $('#sbox', root); if (!f) return;
+  attachSuggest(f);
   let m = mode;
   $$('.modes button', f).forEach((b) => b.onclick = () => { m = b.dataset.m; $$('.modes button', f).forEach((x) => x.classList.toggle('on', x === b)); $('#sq', f).placeholder = m === 'ask' ? 'اكتب سؤالك، مثل: ما شروط صحة الصلاة؟' : 'ابحث عن مسألة أو تعريف أو دليل…'; $('button[type=submit]', f).textContent = m === 'ask' ? 'اسأل' : 'ابحث'; $('#sq', f).focus(); });
   f.onsubmit = (e) => { e.preventDefault(); const q = $('#sq', f).value.trim(); if (!q) return; store.set(m === 'ask' ? 'askq' : 'q', q); store.set('fresh', '1'); location.hash = m; };
@@ -204,10 +205,10 @@ function treeHTML(n, depth = 0) {
 function tableHTML(head, rows) { return `<div class="tscroll"><table class="t">${head ? `<thead><tr>${head.map((h) => `<th>${md(h)}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map((r) => `<tr>${(Array.isArray(r) ? r : [r]).map((c) => `<td>${md(typeof c === 'object' ? JSON.stringify(c) : c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
 function quizHTML(q, i) {
   const head = `<span class="ql">${esc(q.label || '')}</span><div class="qq">${AR(i + 1)}. ${md(q.q)}</div>${q.ayah && q.ayah.text ? `<p class="ay">﴿${esc(q.ayah.text)}﴾ <small class="small">[${esc(q.ayah.ref)}]</small></p>` : ''}`;
-  if (q.type === 'mcq' && q.opts) return `<div class="q" data-a="${q.a}">${head}<div class="opts">${q.opts.map((o, k) => `<button type="button" class="opt" data-k="${k}" data-c="${k === q.a ? 1 : 0}">${md(o)}</button>`).join('')}</div>${q.why ? `<p class="why">${md(q.why)}</p>` : ''}</div>`;
-  if (q.type === 'tf' && q.items) return `<div class="q">${head}<div class="tf">${q.items.map((it) => `<button type="button" class="tfi" data-ok="${it.ok ? 1 : 0}"><span class="mk">${it.ok ? '✓' : '✗'}</span><span>${md(it.s)}${it.fix ? `<span class="fix">الصواب: ${md(it.fix)}</span>` : ''}</span></button>`).join('')}</div></div>`;
-  if (q.slots) return `<div class="q">${head}<div class="slots">${q.slots.map((s) => `<button type="button" class="slot">${md(s.label)}<span class="a">${md(s.a)}</span></button>`).join('')}</div></div>`;
-  if (q.items) return `<div class="q">${head}<div class="irab">${q.items.map((it) => `<div class="it">${it.ayah && it.ayah.text ? `<p class="ay">﴿${esc(it.ayah.text)}﴾ <small class="small">[${esc(it.ayah.ref)}]</small></p>` : ''}<div>${md(it.ask || it.s || '')}</div><button type="button" class="btn sm ghost" data-show>${I('eye')} الإجابة</button><div class="a">${md(it.a || '')}</div></div>`).join('')}</div></div>`;
+  if (q.type === 'mcq' && q.opts) return `<div class="q" id="q-${i}" data-a="${q.a}">${head}<div class="opts">${q.opts.map((o, k) => `<button type="button" class="opt" data-k="${k}" data-c="${k === q.a ? 1 : 0}">${md(o)}</button>`).join('')}</div>${q.why ? `<p class="why">${md(q.why)}</p>` : ''}</div>`;
+  if (q.type === 'tf' && q.items) return `<div class="q" id="q-${i}">${head}<div class="tf">${q.items.map((it) => `<button type="button" class="tfi" data-ok="${it.ok ? 1 : 0}"><span class="mk">${it.ok ? '✓' : '✗'}</span><span>${md(it.s)}${it.fix ? `<span class="fix">الصواب: ${md(it.fix)}</span>` : ''}</span></button>`).join('')}</div></div>`;
+  if (q.slots) return `<div class="q" id="q-${i}">${head}<div class="slots">${q.slots.map((s) => `<button type="button" class="slot">${md(s.label)}<span class="a">${md(s.a)}</span></button>`).join('')}</div></div>`;
+  if (q.items) return `<div class="q" id="q-${i}">${head}<div class="irab">${q.items.map((it) => `<div class="it">${it.ayah && it.ayah.text ? `<p class="ay">﴿${esc(it.ayah.text)}﴾ <small class="small">[${esc(it.ayah.ref)}]</small></p>` : ''}<div>${md(it.ask || it.s || '')}</div><button type="button" class="btn sm ghost" data-show>${I('eye')} الإجابة</button><div class="a">${md(it.a || '')}</div></div>`).join('')}</div></div>`;
   return `<div class="q">${head}</div>`;
 }
 function masalaHTML(m, i) {
@@ -215,7 +216,7 @@ function masalaHTML(m, i) {
   if (m.heirs) body = tableHTML(['الوارث', 'النصيب', 'السبب'], m.heirs);
   else if (m.rows) body = tableHTML(m.cols || null, m.rows) + (m.total ? `<p class="small">${md(Array.isArray(m.total) ? m.total.join(' — ') : m.total)}</p>` : '');
   else if (Array.isArray(m.madhab)) body = `<ul class="items mad">${m.madhab.map((x) => `<li>${Array.isArray(x) ? `<b class="h">${md(x[0])}</b>${md(x.slice(1).join(' — '))}` : x.h ? `<b class="h">${md(x.h)}</b>${md(x.p)}` : md(x)}</li>`).join('')}</ul>`;
-  return `<div class="card" style="padding:14px 16px"><div class="qq" style="font-weight:700;margin-bottom:6px">${AR(i + 1)}. ${md(m.q)}</div>${body}${m.note ? `<div class="note">${md(m.note)}</div>` : ''}</div>`;
+  return `<div class="card" id="ms-${i}" style="padding:14px 16px"><div class="qq" style="font-weight:700;margin-bottom:6px">${AR(i + 1)}. ${md(m.q)}</div>${body}${m.note ? `<div class="note">${md(m.note)}</div>` : ''}</div>`;
 }
 
 route(/^lesson-([a-z0-9]+)-(\d+)$/, async (key, no) => {
@@ -225,18 +226,18 @@ route(/^lesson-([a-z0-9]+)-(\d+)$/, async (key, no) => {
   document.title = `${L.title} — ${b.short}`;
   const ix = b.lessons.findIndex((l) => l.no === L.no), prev = b.lessons[ix - 1], next = b.lessons[ix + 1];
   const S = [];
-  if (L.goals && L.goals.length) S.push(['goals', 'أهداف الدرس', 'goal', `<ul class="goals">${L.goals.map((g) => `<li>${md(g)}</li>`).join('')}</ul>`]);
+  if (L.goals && L.goals.length) S.push(['goals', 'أهداف الدرس', 'goal', `<ul class="goals" id="goals">${L.goals.map((g) => `<li>${md(g)}</li>`).join('')}</ul>`]);
   if (L.matn) {
     let h;
-    if (L.matn.kind === 'nazm') h = L.matn.lines.map((ln, k) => `<div class="bayt"><span class="bn">${AR(L.matn.from + k)}</span>${(Array.isArray(ln) ? ln : [ln, '']).map((s) => `<span>${md(s)}</span>`).join('')}</div>`).join('') + (L.matn.notes && L.matn.notes.length ? `<div class="notes">${L.matn.notes.map((n) => `<div>البيت ${AR(n.b)}: ${md(n.t)}</div>`).join('')}</div>` : '');
-    else h = L.matn.lines.map((p) => `<p${L.matn.kind === 'qa' && /^\*\*س/.test(p) ? ' class="qa-q"' : ''}>${md(p)}</p>`).join('');
+    if (L.matn.kind === 'nazm') h = L.matn.lines.map((ln, k) => `<div class="bayt" id="m-${k}"><span class="bn">${AR(L.matn.from + k)}</span>${(Array.isArray(ln) ? ln : [ln, '']).map((s) => `<span>${md(s)}</span>`).join('')}</div>`).join('') + (L.matn.notes && L.matn.notes.length ? `<div class="notes">${L.matn.notes.map((n) => `<div>البيت ${AR(n.b)}: ${md(n.t)}</div>`).join('')}</div>` : '');
+    else h = L.matn.lines.map((p, k) => `<p id="m-${k}"${L.matn.kind === 'qa' && /^\*\*س/.test(p) ? ' class="qa-q"' : ''}>${md(p)}</p>`).join('');
     if (L.hawamish && L.hawamish.length) h += `<div class="notes">${L.hawamish.map((x) => `<div>${md(x)}</div>`).join('')}</div>`;
     S.push(['matn', L.matn.kind === 'nazm' ? 'نص المنظومة' : L.matn.kind === 'qa' ? 'نص الكتاب' : 'نص المتن', 'matn', `<div class="card matn">${h}</div>`]);
   }
-  if (L.summary && L.summary.length) S.push(['sum', 'الشرح', 'sum', `<div class="sum">${L.summary.map((s) => `<div class="card sblock"><h3>${md(s.title)}</h3>${s.lead ? `<p class="ld">${md(s.lead)}</p>` : ''}${s.def ? `<div class="def">${md(s.def)}</div>` : ''}${s.items.length ? `<ul class="items${s.madhab ? ' mad' : ''}">${s.items.map((it) => `<li><b class="h">${md(it.h)}</b>${md(it.p)}</li>`).join('')}</ul>` : ''}${s.note ? `<div class="note">${s.noteTitle ? `<b class="nt">${md(s.noteTitle)}: </b>` : ''}${md(s.note)}</div>` : ''}</div>`).join('')}</div>`]);
-  if (L.examples && L.examples.length) S.push(['ev', 'الأدلة والشواهد', 'ev', L.examples.map((e) => `<div class="ev ${e.kind}">${e.shahid ? `<span class="sh">${md(e.shahid)}</span>` : ''}<div class="txt">${e.kind === 'quran' ? `﴿${esc(e.text)}﴾` : e.kind === 'poem' ? (Array.isArray(e.text) ? e.text.map(esc).join(' &nbsp;…&nbsp; ') : esc(e.text)) : `«${esc(e.text)}»`}</div><div class="ref">${e.kind === 'quran' ? 'سورة ' : ''}${esc(Array.isArray(e.ref) ? e.ref.join('، ') : e.ref || '')}</div>${e.note ? `<p style="margin:6px 0 0">${md(e.note)}</p>` : ''}${e.rows ? tableHTML(['الكلمة', 'الشاهد', 'الإعراب'].slice(0, e.rows[0].length), e.rows) : ''}</div>`).join('')]);
+  if (L.summary && L.summary.length) S.push(['sum', 'الشرح', 'sum', `<div class="sum">${L.summary.map((s, k) => `<div class="card sblock" id="u-${k}"><h3>${md(s.title)}</h3>${s.lead ? `<p class="ld">${md(s.lead)}</p>` : ''}${s.def ? `<div class="def">${md(s.def)}</div>` : ''}${s.items.length ? `<ul class="items${s.madhab ? ' mad' : ''}">${s.items.map((it) => `<li><b class="h">${md(it.h)}</b>${md(it.p)}</li>`).join('')}</ul>` : ''}${s.note ? `<div class="note">${s.noteTitle ? `<b class="nt">${md(s.noteTitle)}: </b>` : ''}${md(s.note)}</div>` : ''}</div>`).join('')}</div>`]);
+  if (L.examples && L.examples.length) S.push(['ev', 'الأدلة والشواهد', 'ev', L.examples.map((e, k) => `<div class="ev ${e.kind}" id="e-${k}">${e.shahid ? `<span class="sh">${md(e.shahid)}</span>` : ''}<div class="txt">${e.kind === 'quran' ? `﴿${esc(e.text)}﴾` : e.kind === 'poem' ? (Array.isArray(e.text) ? e.text.map(esc).join(' &nbsp;…&nbsp; ') : esc(e.text)) : `«${esc(e.text)}»`}</div><div class="ref">${e.kind === 'quran' ? 'سورة ' : ''}${esc(Array.isArray(e.ref) ? e.ref.join('، ') : e.ref || '')}</div>${e.note ? `<p style="margin:6px 0 0">${md(e.note)}</p>` : ''}${e.rows ? tableHTML(['الكلمة', 'الشاهد', 'الإعراب'].slice(0, e.rows[0].length), e.rows) : ''}</div>`).join('')]);
   if (L.masail && L.masail.length) S.push(['masail', 'مسائل محلولة', 'table', `<div class="qz">${L.masail.map(masalaHTML).join('')}</div>`]);
-  if (L.maps && L.maps.length) S.push(['map', 'التشجير', 'map', L.maps.map((m) => `<div class="card" style="margin-bottom:14px">${L.maps.length > 1 ? `<p class="maptitle">${esc(m.title)}</p>` : ''}<ul class="tree">${treeHTML(m.node)}</ul></div>`).join('')]);
+  if (L.maps && L.maps.length) S.push(['map', 'التشجير', 'map', L.maps.map((m, k) => `<div class="card" id="mp-${k}" style="margin-bottom:14px">${L.maps.length > 1 ? `<p class="maptitle">${esc(m.title)}</p>` : ''}<ul class="tree">${treeHTML(m.node)}</ul></div>`).join('')]);
   if (L.quiz && L.quiz.length) S.push(['quiz', L.comp ? 'التقويم الشامل' : 'التقويم', 'quiz', `<div class="toggle"><button type="button" class="btn sm ghost" id="revealAll">${I('eye')} إظهار كل الإجابات</button><a class="btn sm gold" href="#test-${key}-${L.no}">${I('quiz')} اختبر نفسك في هذا الدرس</a><span class="small">اضغط على الخيار أو العبارة لتظهر الإجابة.</span></div><div class="qz" id="qz">${L.quiz.map(quizHTML).join('')}</div>`]);
   const F = L.files;
   const dl = `<ul class="files">${F.deck ? fileLink(F.deck) : ''}${F.memo.map((m) => fileLink(m)).join('')}</ul>`;
@@ -270,7 +271,7 @@ route(/^lesson-([a-z0-9]+)-(\d+)$/, async (key, no) => {
   const secs = $$('.lsec'); const links = $$('.toc a[data-go]');
   const io = new IntersectionObserver((es) => { for (const en of es) if (en.isIntersecting) links.forEach((a) => a.classList.toggle('on', 's-' + a.dataset.go === en.target.id)); }, { rootMargin: '-30% 0px -60% 0px' });
   secs.forEach((s) => io.observe(s));
-  const go = store.get('goSec'); if (go) { store.set('goSec', ''); const el = $('#s-' + go); el && setTimeout(() => el.scrollIntoView(), 60); }
+  arrive();
 });
 
 // ---------- ورقة الملاحظات (للطباعة) ----------
@@ -459,43 +460,178 @@ function runTest(b, key, qs) {
 
 // ---------- البحث ----------
 const SEC_MAP = { 'نص المتن': 'matn', 'نص المنظومة': 'matn', 'الشرح': 'sum', 'الأدلة والشواهد': 'ev', 'التشجير': 'map', 'التقويم': 'quiz', 'مسائل محلولة': 'masail', 'أهداف الدرس': 'goals' };
+// أنواع النصوص للتصفية: كل نوع يحدد القطع التي يشملها
+const KINDS = [
+  ['', 'الكل', () => true],
+  ['matn', 'المتن', (d) => d.s === 'نص المتن' || d.s === 'نص المنظومة'],
+  ['sum', 'الشرح', (d) => d.s === 'الشرح'],
+  ['def', 'التعريفات', (d) => d.k === 'def'],
+  ['quran', 'الآيات', (d) => d.k === 'quran'],
+  ['hadith', 'الأحاديث', (d) => d.k === 'hadith'],
+  ['quiz', 'أسئلة التقويم', (d) => d.s === 'التقويم'],
+  ['map', 'التشجير', (d) => d.s === 'التشجير'],
+  ['masail', 'المسائل', (d) => d.s === 'مسائل محلولة'],
+];
+const SEC_W = { 'أهداف الدرس': 0.45, 'التقويم': 0.8 };
 const hl = (parts) => parts.map((p) => (p.hl ? `<mark>${esc(p.text)}</mark>` : esc(p.text))).join('');
 const lessonTitle = (b, l) => { const L = byKey[b].lessons.find((x) => x.no === l); return L ? L.title : ''; };
+const lessonLabel = (b, l) => { const L = byKey[b].lessons.find((x) => x.no === l); return L ? (L.comp ? 'التقويم الشامل' : `الدرس ${AR(L.no)}: ${L.title}`) : ''; };
+let TERMS = null;
+const terms = () => TERMS || (TERMS = getJSON('data/terms.json').catch(() => []));
+// «ما هو الفاعل؟» و«تعريف الفاعل» و«معنى الفاعل» كلها تبحث عن المصطلح «الفاعل»
+const termQuery = (q) => norm(q).replace(/[؟?!.،:]/g, ' ').replace(/^\s*(ما\s+(هو|هي)|ما|تعريف|عرف|معني|معنى|المراد\s+ب)\s+/, '').trim().replace(/^ال/, '');
+const bareT = (t) => norm(t).replace(/^ال/, '');
+function goLesson(a) { store.set('goEl', a.dataset.a || ''); store.set('goSec', a.dataset.sec || ''); store.set('goQ', a.dataset.q || ''); }
+
 route(/^search$/, async () => {
   document.title = 'البحث — المكتبة العلمية';
   const q0 = store.get('q') || '';
-  main.innerHTML = `<section class="band"><div class="wrap pad">${searchBox('search')}</div></section>
-  <div class="wrap spage"><div class="sbar"><label class="small" for="fb">الكتاب:</label><select id="fb"><option value="">كل الكتب</option>${CAT.books.map((b) => `<option value="${b.key}">${esc(b.short)}</option>`).join('')}</select>
-  <label class="small" for="fs">القسم:</label><select id="fs"><option value="">كل الأقسام</option>${['الشرح', 'الأدلة والشواهد', 'نص المتن', 'التشجير', 'التقويم', 'مسائل محلولة'].map((s) => `<option>${s}</option>`).join('')}</select><span class="small" id="cnt"></span></div>
-  <div class="sresults" id="sr"></div></div>`;
+  const st = { b: store.get('sB') || '', k: store.get('sK') || '' };
+  const fans = [...new Set(CAT.books.map((b) => b.fan))];
+  main.innerHTML = `<section class="band"><div class="wrap pad">${searchBox('search')}
+    <p class="shelp">تبحث في نصوص المتون والشروح والأدلة والتقويم في كل الكتب، بالكلمة وما يُشتق منها: «كتب» تجد «كاتب ومكتوب». ضع العبارة بين علامتي تنصيص لتجدها بنصها: <button type="button" class="linkish" data-ex='"حي على الفلاح"'>"حي على الفلاح"</button>. <a href="#terms">فهرس المصطلحات</a></p></div></section>
+  <div class="wrap spage">
+    <div class="kinds" role="group" aria-label="نوع النص">${KINDS.map(([k, n]) => `<button type="button" class="fan" data-k="${k}">${n}</button>`).join('')}</div>
+    <div class="sbar"><label class="small" for="fb">الكتاب:</label><select id="fb"><option value="">كل الكتب</option>${fans.map((f) => `<optgroup label="${esc(f)}">${CAT.books.filter((b) => b.fan === f).map((b) => `<option value="${b.key}">${esc(b.short)}</option>`).join('')}</optgroup>`).join('')}</select><span class="small" id="cnt" aria-live="polite"></span></div>
+    <div id="defs"></div>
+    <div class="sresults" id="sr"></div></div>`;
   bindSearchBox(main, 'search');
-  const inp = $('#sq'); inp.value = q0;
+  const inp = $('#sq'); inp.value = q0; $('#fb').value = st.b;
+  const syncK = () => $$('.kinds .fan').forEach((x) => x.classList.toggle('on', x.dataset.k === st.k));
+  let seq = 0;
   const run = async () => {
-    const q = inp.value.trim(); const sr = $('#sr');
-    if (!q) { sr.innerHTML = `<div class="empty">اكتب كلمة أو مسألة، مثل: «${SUGG[Math.floor(Math.random() * SUGG.length)]}».</div>`; $('#cnt').textContent = ''; return; }
+    const q = inp.value.trim(), my = ++seq; const sr = $('#sr'); store.set('q', q);
+    if (!q) { sr.innerHTML = `<div class="empty">اكتب كلمة أو مسألة، مثل: «${SUGG[Math.floor(Math.random() * SUGG.length)]}».</div>`; $('#cnt').textContent = ''; $('#defs').innerHTML = ''; return; }
     if (!IX) sr.innerHTML = `<div class="loading"><div class="spin"></div><p id="prog">جارٍ تحميل نصوص الكتب…</p></div>`;
-    const ix = await index((n) => { const p = $('#prog'); if (p) p.textContent = `جارٍ تحميل نصوص الكتب… ${AR((n / 1048576).toFixed(1))} م.ب`; });
-    const fb = $('#fb').value, fs = $('#fs').value;
-    const filter = (d) => (!fb || d.b === fb) && (!fs || d.s === fs || (fs === 'نص المتن' && d.s === 'نص المنظومة'));
-    const res = search(ix, q, { limit: 120, filter });
-    // دروس تطابق عناوينها
+    const [ix, T] = await Promise.all([index((n) => { const p = $('#prog'); if (p) p.textContent = `جارٍ تحميل نصوص الكتب… ${AR((n / 1048576).toFixed(1))} م.ب`; }), terms()]);
+    if (my !== seq) return;
+    const kf = (KINDS.find((x) => x[0] === st.k) || KINDS[0])[2];
+    const filter = (d) => (!st.b || d.b === st.b) && kf(d);
+    // التعريف أولًا: إن طابق السؤال مصطلحًا في الفهرس
+    const tq = termQuery(q);
+    const D = tq.length >= 2 ? T.filter((t) => bareT(t.t) === tq && (!st.b || t.b === st.b)).slice(0, 4) : [];
+    $('#defs').innerHTML = D.length ? `<div class="defs">${D.map((t) => `<div class="dcard"><span class="dk">تعريف</span><h3>${esc(t.t)}</h3><p>${md(t.d)}</p><a href="#lesson-${t.b}-${t.l}" data-a="${t.a}" data-q="${esc(q)}">${esc(byKey[t.b].short)} — ${esc(lessonLabel(t.b, t.l))}</a></div>`).join('')}</div>` : '';
+    const res = search(ix, q, { limit: 200, filter });
     const groups = new Map();
-    for (const r of res) { const d = ix.docs[r.i]; const k = d.b + '-' + d.l; let g = groups.get(k); if (!g) groups.set(k, (g = { d, score: 0, hits: [] })); g.score += r.score / (g.hits.length + 1); if (g.hits.length < 3) g.hits.push(d); }
-    const G = [...groups.values()].sort((a, b) => b.score - a.score).slice(0, 30);
-    $('#cnt').textContent = G.length ? `${AR(G.length)} درسًا` : '';
-    sr.innerHTML = G.length ? G.map((g) => { const b = byKey[g.d.b]; return `<div class="res"><h3><span class="bk">${esc(b.short)}</span><a href="#lesson-${g.d.b}-${g.d.l}" data-sec="${SEC_MAP[g.hits[0].s] || ''}">${esc(lessonTitle(g.d.b, g.d.l))}</a></h3>${g.hits.map((d) => `<p class="hit"><span class="sl">${esc(d.s)}${d.t && d.t !== lessonTitle(d.b, d.l) ? ' · ' + esc(d.t) : ''}</span>${hl(snippet(d.x, q))}</p>`).join('')}</div>`; }).join('')
-      : `<div class="empty"><p>لم نجد «${esc(q)}» في كتب المكتبة.</p><p class="small">جرّب كلمة أقصر أو مرادفًا، أو <a href="#ask" id="toAsk">اسأل المساعد</a>.</p></div>`;
-    $$('#sr a[data-sec]').forEach((a) => a.onclick = () => store.set('goSec', a.dataset.sec));
+    for (const r of res) { const d = ix.docs[r.i]; const sc = r.score * (SEC_W[d.s] || 1); const k = d.b + '-' + d.l; let g = groups.get(k); if (!g) groups.set(k, (g = { d, score: 0, hits: [] })); g.score += sc / (g.hits.length + 1); g.hits.push({ d, sc }); }
+    const G = [...groups.values()].sort((a, b) => b.score - a.score).slice(0, 40);
+    for (const g of G) g.hits.sort((a, b) => b.sc - a.sc);
+    $('#cnt').textContent = G.length ? `${AR(G.length)} ${G.length > 10 ? 'درسًا' : 'دروس'}، ${AR(res.length)} موضعًا` : '';
+    sr.innerHTML = G.length ? G.map((g) => { const b = byKey[g.d.b]; const top = g.hits[0].d; return `<div class="res"><h3><span class="bk">${esc(b.short)}</span><a href="#lesson-${g.d.b}-${g.d.l}" data-a="${top.a || ''}" data-sec="${SEC_MAP[top.s] || ''}" data-q="${esc(q)}">${esc(lessonLabel(g.d.b, g.d.l))}</a></h3>${g.hits.slice(0, 3).map(({ d }) => `<a class="hit" href="#lesson-${d.b}-${d.l}" data-a="${d.a || ''}" data-sec="${SEC_MAP[d.s] || ''}" data-q="${esc(q)}"><span class="sl">${esc(d.s)}${d.t && d.t !== lessonTitle(d.b, d.l) ? '، ' + esc(d.t) : ''}</span>${hl(snippet(d.x, q))}</a>`).join('')}${g.hits.length > 3 ? `<button type="button" class="linkish more-hits">و${AR(g.hits.length - 3)} ${g.hits.length - 3 > 10 ? 'موضعًا' : 'مواضع'} أخرى في الدرس</button><div class="mh" hidden>${g.hits.slice(3, 12).map(({ d }) => `<a class="hit" href="#lesson-${d.b}-${d.l}" data-a="${d.a || ''}" data-sec="${SEC_MAP[d.s] || ''}" data-q="${esc(q)}"><span class="sl">${esc(d.s)}</span>${hl(snippet(d.x, q, 160))}</a>`).join('')}</div>` : ''}</div>`; }).join('')
+      : `<div class="empty"><p>لم نجد «${esc(q)}»${st.k || st.b ? ' بهذه التصفية' : ' في كتب المكتبة'}.</p><p class="small">${st.k || st.b ? '<button type="button" class="linkish" id="clr">ابحث في كل الكتب وكل الأنواع</button>، أو ' : ''}جرّب كلمة أقصر أو مرادفًا، أو <a href="#ask" id="toAsk">اسأل المساعد</a>.</p></div>`;
+    $$('#sr a[data-q], #defs a[data-q]').forEach((a) => a.onclick = () => goLesson(a));
+    $$('.more-hits').forEach((bt) => bt.onclick = () => { bt.nextElementSibling.hidden = false; bt.remove(); });
     const ta = $('#toAsk'); ta && (ta.onclick = () => store.set('askq', q));
+    const cl = $('#clr'); cl && (cl.onclick = () => { st.k = ''; st.b = ''; $('#fb').value = ''; store.set('sK', ''); store.set('sB', ''); syncK(); run(); });
   };
-  $('#sbox').onsubmit = (e) => { e.preventDefault(); store.set('q', inp.value.trim()); run(); };
+  let tmr = null;
+  inp.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(run, 320); });
+  $('#sbox').onsubmit = (e) => { e.preventDefault(); clearTimeout(tmr); run(); };
   $$('#sbox .modes button').forEach((b) => b.dataset.m === 'ask' && (b.onclick = () => { store.set('askq', inp.value.trim()); location.hash = 'ask'; }));
-  $('#fb').onchange = run; $('#fs').onchange = run;
-  run(); if (!q0) inp.focus();
+  $('#fb').onchange = () => { st.b = $('#fb').value; store.set('sB', st.b); run(); };
+  $$('.kinds .fan').forEach((x) => x.onclick = () => { st.k = x.dataset.k; store.set('sK', st.k); syncK(); run(); });
+  $$('[data-ex]').forEach((x) => x.onclick = () => { inp.value = x.dataset.ex; run(); });
+  syncK(); run(); if (!q0) inp.focus();
 });
 
+// ---------- فهرس المصطلحات ----------
+route(/^terms$/, async () => {
+  document.title = 'فهرس المصطلحات — المكتبة العلمية';
+  main.innerHTML = '<div class="loading"><div class="spin"></div></div>';
+  const T = await terms();
+  const letter = (t) => { const c = bareT(t.t)[0] || ''; return c === 'ا' ? 'ا' : c; };
+  const fans = [...new Set(CAT.books.map((b) => b.fan))];
+  main.innerHTML = `
+  <section class="band lhead"><div class="wrap">
+    <div class="crumbs"><a href="#">المكتبة</a><span>‹</span><a href="#search">البحث</a></div>
+    <h1>فهرس المصطلحات</h1>
+    <p class="nlead">${AR(T.length)} تعريفًا من كتب المكتبة، مرتبة على حروف الهجاء بلا «ال». اضغط على المصدر لتفتح الدرس عند التعريف نفسه.</p>
+  </div></section>
+  <div class="wrap spage">
+    <div class="sbar"><input class="filter" id="tf" placeholder="ابحث عن مصطلح…" aria-label="تصفية المصطلحات" style="flex:1;min-width:200px"><select id="tb" aria-label="الكتاب"><option value="">كل الكتب</option>${fans.map((f) => `<optgroup label="${esc(f)}">${CAT.books.filter((b) => b.fan === f && T.some((t) => t.b === b.key)).map((b) => `<option value="${b.key}">${esc(b.short)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+    <nav class="letters" aria-label="الحروف"></nav>
+    <div id="tl"></div>
+  </div>`;
+  const draw = () => {
+    const f = norm($('#tf').value.trim()).replace(/^ال/, ''), bk = $('#tb').value;
+    const list = T.filter((t) => (!bk || t.b === bk) && (!f || bareT(t.t).includes(f)));
+    const by = new Map(); for (const t of list) { const l = letter(t); if (!by.has(l)) by.set(l, []); by.get(l).push(t); }
+    $('.letters').innerHTML = [...by.keys()].map((l) => `<a href="#terms" data-l="${l}">${l}</a>`).join('');
+    $('#tl').innerHTML = list.length ? [...by].map(([l, items]) => `<section class="tsec" id="L-${l}"><h2>${l}</h2><dl class="terms">${items.map((t) => `<div class="term"><dt>${esc(t.t)}</dt><dd>${md(t.d)}<a href="#lesson-${t.b}-${t.l}" data-a="${t.a}" data-q="${esc(t.t)}">${esc(byKey[t.b].short)}، ${esc(lessonLabel(t.b, t.l))}</a></dd></div>`).join('')}</dl></section>`).join('') : `<div class="empty"><p>لا يوجد مصطلح بهذا الاسم في الفهرس.</p><p class="small"><a href="#search" id="tos">ابحث عنه في نصوص الكتب</a></p></div>`;
+    $$('.letters a').forEach((a) => a.onclick = (e) => { e.preventDefault(); $('#L-' + a.dataset.l).scrollIntoView(); });
+    $$('#tl a[data-q]').forEach((a) => a.onclick = () => goLesson(a));
+    const tos = $('#tos'); tos && (tos.onclick = () => store.set('q', $('#tf').value.trim()));
+  };
+  $('#tf').oninput = draw; $('#tb').onchange = draw; draw();
+});
+
+// ---------- اقتراحات أثناء الكتابة ----------
+// تظهر تحت أي خانة بحث: المصطلحات وعناوين الدروس والكتب، وتعمل بالأسهم وEnter.
+function suggestFor(q, T) {
+  const n = norm(q).trim().replace(/^ال/, ''); if (n.length < 2) return [];
+  const out = [];
+  for (const t of T) { const b = bareT(t.t); if (b.startsWith(n) || (n.length > 2 && b.includes(n))) out.push({ kind: 'تعريف', label: t.t, sub: byKey[t.b].short, href: `#lesson-${t.b}-${t.l}`, a: t.a, s: b === n ? 4 : b.startsWith(n) ? 3 : 1 }); }
+  for (const b of CAT.books) {
+    if (norm(b.name).includes(n)) out.push({ kind: 'كتاب', label: b.short, sub: b.fan, href: `#book-${b.key}`, s: 3 });
+    for (const l of b.lessons) if (!l.comp && norm(l.title).includes(n)) out.push({ kind: 'درس', label: l.title, sub: b.short, href: `#lesson-${b.key}-${l.no}`, s: norm(l.title).replace(/^ال/, '').startsWith(n) ? 2.5 : 1.5 });
+  }
+  const seen = new Set();
+  return out.sort((a, b) => b.s - a.s).filter((x) => { const k = x.kind + x.label + x.sub; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8);
+}
+function attachSuggest(form) {
+  const inp = $('#sq', form); if (!inp || inp.dataset.sg) return; inp.dataset.sg = '1';
+  const box = document.createElement('div'); box.className = 'sugg'; box.id = 'sugg'; box.setAttribute('role', 'listbox'); box.hidden = true;
+  $('.sfield', form).appendChild(box);
+  inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-autocomplete', 'list'); inp.setAttribute('aria-controls', 'sugg'); inp.setAttribute('aria-expanded', 'false');
+  let items = [], cur = -1, T = [];
+  terms().then((x) => (T = x));
+  const close = () => { box.hidden = true; inp.setAttribute('aria-expanded', 'false'); cur = -1; };
+  const mark = () => $$('.sg', box).forEach((e, i) => { e.classList.toggle('on', i === cur); e.setAttribute('aria-selected', String(i === cur)); });
+  const open = () => {
+    const m = form.querySelector('.modes .on'); if (m && m.dataset.m === 'ask') return close();
+    items = suggestFor(inp.value, T); cur = -1;
+    if (!items.length) return close();
+    box.innerHTML = items.map((x, i) => `<a class="sg" role="option" id="sg-${i}" href="${x.href}" data-i="${i}"><span class="sk">${x.kind}</span><b>${esc(x.label)}</b><small>${esc(x.sub)}</small></a>`).join('');
+    box.hidden = false; inp.setAttribute('aria-expanded', 'true');
+    $$('.sg', box).forEach((a) => a.onmousedown = (e) => { e.preventDefault(); pick(+a.dataset.i); });
+  };
+  const pick = (i) => { const x = items[i]; if (!x) return; store.set('goEl', x.a || ''); store.set('goQ', x.label); close(); location.hash = x.href.slice(1); };
+  inp.addEventListener('input', open);
+  inp.addEventListener('keydown', (e) => {
+    if (box.hidden) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); cur = Math.max(-1, Math.min(items.length - 1, cur + (e.key === 'ArrowDown' ? 1 : -1))); mark(); inp.setAttribute('aria-activedescendant', cur >= 0 ? 'sg-' + cur : ''); }
+    else if (e.key === 'Enter' && cur >= 0) { e.preventDefault(); pick(cur); }
+    else if (e.key === 'Escape') close();
+  });
+  inp.addEventListener('blur', () => setTimeout(close, 120));
+  form.addEventListener('submit', close);
+}
+
+// ---------- الوصول إلى الموضع داخل الدرس ----------
+// يمرّر إلى العنصر المقصود ويُبرز كلمات البحث فيه.
+function markIn(el, q) {
+  if (!q) return;
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); const nodes = [];
+  while (walk.nextNode()) nodes.push(walk.currentNode);
+  for (const tn of nodes) {
+    const R = hlRanges(tn.nodeValue, q); if (!R.length) continue;
+    const frag = document.createDocumentFragment(); let c = 0; const s = tn.nodeValue;
+    for (const [a, z] of R) { if (a > c) frag.append(s.slice(c, a)); const m = document.createElement('mark'); m.textContent = s.slice(a, z); frag.append(m); c = z; }
+    if (c < s.length) frag.append(s.slice(c));
+    tn.replaceWith(frag);
+  }
+}
+function arrive() {
+  const a = store.get('goEl'), q = store.get('goQ'), sec = store.get('goSec');
+  store.set('goEl', ''); store.set('goQ', ''); store.set('goSec', '');
+  const el = (a && document.getElementById(a)) || (sec && document.getElementById('s-' + sec));
+  if (!el) return;
+  if (a) { markIn(el, q); el.classList.add('flash'); const d = el.closest('details'); if (d) d.open = true; }
+  setTimeout(() => el.scrollIntoView({ block: 'center' }), 60);
+}
+
 // ---------- اسأل المكتبة ----------
-const SOURCES = (docs) => `<ol class="srcs">${docs.map((d, k) => `<li><span class="cite">${AR(k + 1)}</span><span><a href="#lesson-${d.b}-${d.l}" data-sec="${SEC_MAP[d.s] || ''}">${esc(byKey[d.b].short)}: ${esc(lessonTitle(d.b, d.l))}</a> <span class="small">— ${esc(d.s)}${d.t && d.t !== lessonTitle(d.b, d.l) ? ' · ' + esc(d.t) : ''}</span></span></li>`).join('')}</ol>`;
+const SOURCES = (docs) => `<ol class="srcs">${docs.map((d, k) => `<li><span class="cite">${AR(k + 1)}</span><span><a href="#lesson-${d.b}-${d.l}" data-sec="${SEC_MAP[d.s] || ''}" data-a="${d.a || ''}" data-q="">${esc(byKey[d.b].short)}: ${esc(lessonTitle(d.b, d.l))}</a> <span class="small">— ${esc(d.s)}${d.t && d.t !== lessonTitle(d.b, d.l) ? ' · ' + esc(d.t) : ''}</span></span></li>`).join('')}</ol>`;
 function answerHTML(text, docs) {
   const body = esc(text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[(\d+)\]/g, (m, n) => (docs[n - 1] ? `<a class="cite" href="#lesson-${docs[n - 1].b}-${docs[n - 1].l}">${AR(n)}</a>` : m)).split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
   return body;
@@ -529,7 +665,7 @@ route(/^ask$/, async () => {
         $('.body', A).innerHTML = docs.length ? docs.map((d, k) => `<p class="hit"><span class="cite">${AR(k + 1)}</span> ${hl(snippet(d.x, q, 320))}</p>`).join('') + SOURCES(docs)
           : `<p>لم أجد في كتب المكتبة ما يتعلق بهذا السؤال. جرّب صياغة أخرى بكلمات من الباب نفسه.</p>`;
       }
-      $$('a[data-sec]', A).forEach((a) => a.onclick = () => store.set('goSec', a.dataset.sec));
+      $$('a[data-sec]', A).forEach((a) => a.onclick = () => goLesson(a));
     } catch (e) { $('.body', A).innerHTML = `<p>تعذّر الحصول على الجواب الآن (${esc(e.message)}). حاول بعد قليل، أو استعمل <a href="#search">البحث</a>.</p>`; }
   };
   $('#sbox').onsubmit = (e) => { e.preventDefault(); const q = inp.value.trim(); if (!q) return; store.set('askq', q); ask(q); inp.value = ''; };
