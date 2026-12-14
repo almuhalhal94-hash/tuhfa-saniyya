@@ -170,7 +170,7 @@ route(/^book-([a-z0-9]+)$/, async (key) => {
     ${b.author ? `<p class="by">${esc(b.author)}</p>` : ''}
     <p class="src">${esc(b.src)}</p>
     <ul class="kpis"><li><b>${AR(b.nLessons)}</b>${b.nLessons > 10 ? 'درسًا' : 'دروس'}${b.hasComp ? ' + التقويم الشامل' : ''}</li><li><b>${AR(b.q)}</b>سؤال تقويم</li><li><b>${AR(b.ev)}</b>دليلًا وشاهدًا</li></ul>
-    <div class="acts">${CAT.packageBase ? `<a class="btn gold" href="${pkgUrl(b)}" target="_blank" rel="noopener">${I('zip')} تنزيل الحقيبة كاملة${b.pkg.n ? ` <small>(${fmtSize(b.pkg.n)})</small>` : ''}</a>` : ''}<a class="btn ghost" href="#notes-${key}">${I('matn')} أوراق الملاحظات</a><a class="btn ghost" href="#lesson-${key}-${b.lessons[0].no}">${I('read')} ابدأ القراءة</a></div>
+    <div class="acts">${CAT.packageBase ? `<a class="btn gold" href="${pkgUrl(b)}" target="_blank" rel="noopener">${I('zip')} تنزيل الحقيبة كاملة${b.pkg.n ? ` <small>(${fmtSize(b.pkg.n)})</small>` : ''}</a>` : ''}${b.q ? `<a class="btn gold" href="#test-${key}">${I('quiz')} اختبر نفسك</a>` : ''}<a class="btn ghost" href="#notes-${key}">${I('matn')} أوراق الملاحظات</a><a class="btn ghost" href="#lesson-${key}-${b.lessons[0].no}">${I('read')} ابدأ القراءة</a></div>
   </div>${b.cover ? `<div class="pic"><img src="${b.cover}" alt="الصورة التعريفية لكتاب ${esc(b.short)}"></div>` : `<div class="pic cv">${esc(b.short)}</div>`}</div></section>
   <div class="wrap two" style="padding-top:28px">
     <div>
@@ -237,7 +237,7 @@ route(/^lesson-([a-z0-9]+)-(\d+)$/, async (key, no) => {
   if (L.examples && L.examples.length) S.push(['ev', 'الأدلة والشواهد', 'ev', L.examples.map((e) => `<div class="ev ${e.kind}">${e.shahid ? `<span class="sh">${md(e.shahid)}</span>` : ''}<div class="txt">${e.kind === 'quran' ? `﴿${esc(e.text)}﴾` : e.kind === 'poem' ? (Array.isArray(e.text) ? e.text.map(esc).join(' &nbsp;…&nbsp; ') : esc(e.text)) : `«${esc(e.text)}»`}</div><div class="ref">${e.kind === 'quran' ? 'سورة ' : ''}${esc(Array.isArray(e.ref) ? e.ref.join('، ') : e.ref || '')}</div>${e.note ? `<p style="margin:6px 0 0">${md(e.note)}</p>` : ''}${e.rows ? tableHTML(['الكلمة', 'الشاهد', 'الإعراب'].slice(0, e.rows[0].length), e.rows) : ''}</div>`).join('')]);
   if (L.masail && L.masail.length) S.push(['masail', 'مسائل محلولة', 'table', `<div class="qz">${L.masail.map(masalaHTML).join('')}</div>`]);
   if (L.maps && L.maps.length) S.push(['map', 'التشجير', 'map', L.maps.map((m) => `<div class="card" style="margin-bottom:14px">${L.maps.length > 1 ? `<p class="maptitle">${esc(m.title)}</p>` : ''}<ul class="tree">${treeHTML(m.node)}</ul></div>`).join('')]);
-  if (L.quiz && L.quiz.length) S.push(['quiz', L.comp ? 'التقويم الشامل' : 'التقويم', 'quiz', `<div class="toggle"><button type="button" class="btn sm ghost" id="revealAll">${I('eye')} إظهار كل الإجابات</button><span class="small">اضغط على الخيار أو العبارة لتظهر الإجابة.</span></div><div class="qz" id="qz">${L.quiz.map(quizHTML).join('')}</div>`]);
+  if (L.quiz && L.quiz.length) S.push(['quiz', L.comp ? 'التقويم الشامل' : 'التقويم', 'quiz', `<div class="toggle"><button type="button" class="btn sm ghost" id="revealAll">${I('eye')} إظهار كل الإجابات</button><a class="btn sm gold" href="#test-${key}-${L.no}">${I('quiz')} اختبر نفسك في هذا الدرس</a><span class="small">اضغط على الخيار أو العبارة لتظهر الإجابة.</span></div><div class="qz" id="qz">${L.quiz.map(quizHTML).join('')}</div>`]);
   const F = L.files;
   const dl = `<ul class="files">${F.deck ? fileLink(F.deck) : ''}${F.memo.map((m) => fileLink(m)).join('')}</ul>`;
   main.innerHTML = `
@@ -333,6 +333,129 @@ route(/^notes-([a-z0-9]+)(?:-(\d+))?$/, async (key, no) => {
   $('#nprint').onclick = () => window.print();
   sync();
 });
+
+// ---------- اختبر نفسك ----------
+// يحوّل أسئلة التقويم في الدروس إلى أسئلة مفردة: الاختيار وصح/خطأ تُصحَّح آليًّا، والكتابية يقيّمها الطالب بنفسه بعد رؤية الجواب.
+const local = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* التخزين غير متاح */ } } };
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ayahHTML = (a) => (a && a.text ? `<p class="ay">﴿${esc(a.text)}﴾ <small class="small">[${esc(a.ref)}]</small></p>` : '');
+function atoms(L) {
+  const out = [];
+  (L.quiz || []).forEach((q, qi) => {
+    const base = { l: L.no, lt: L.title, comp: !!L.comp };
+    if (q.type === 'mcq' && q.opts) out.push({ ...base, id: `${L.no}.${qi}`, kind: 'mcq', q: q.q, ayah: q.ayah, opts: q.opts, a: q.a, why: q.why });
+    else if (q.type === 'tf' && q.items) q.items.forEach((it, k) => out.push({ ...base, id: `${L.no}.${qi}.${k}`, kind: 'tf', q: it.s, ok: !!it.ok, fix: it.fix, ayah: q.ayah }));
+    else if (q.slots) q.slots.forEach((s, k) => out.push({ ...base, id: `${L.no}.${qi}.${k}`, kind: 'self', lead: q.q, q: s.label, a: s.a, ayah: q.ayah }));
+    else if (q.items) q.items.forEach((it, k) => out.push({ ...base, id: `${L.no}.${qi}.${k}`, kind: 'self', lead: q.q, q: it.ask || it.s || '', a: it.a || '', ayah: it.ayah || q.ayah }));
+  });
+  return out.filter((x) => x.q);
+}
+const testKey = (key) => 'test:' + key;
+function testStats(key) { return local.get(testKey(key)) || { runs: [], wrong: {} }; }
+
+route(/^test-([a-z0-9]+)(?:-(\d+))?$/, async (key, no) => {
+  const b = byKey[key]; if (!b) { location.hash = ''; return; }
+  main.innerHTML = '<div class="loading"><div class="spin"></div></div>';
+  await lesson(key, b.lessons[0].no); const all = await lessonCache.get(key);
+  const pool = {}; for (const l of b.lessons) pool[l.no] = all[l.no] ? atoms(all[l.no]) : [];
+  const S = testStats(key);
+  document.title = `اختبر نفسك — ${b.short}`;
+  const parts = []; for (const l of b.lessons) { if (!pool[l.no].length) continue; let p = parts.find((x) => x.part === (l.comp ? 'الختام' : l.part || '')); if (!p) parts.push((p = { part: l.comp ? 'الختام' : l.part || '', items: [] })); p.items.push(l); }
+  const wrongIds = Object.keys(S.wrong);
+  const last = S.runs[S.runs.length - 1];
+  main.innerHTML = `
+  <section class="band lhead"><div class="wrap">
+    <div class="crumbs"><a href="#">المكتبة</a><span>‹</span><a href="#book-${key}">${esc(b.short)}</a></div>
+    <h1>اختبر نفسك في ${esc(b.short)}</h1>
+    <p class="nlead">أسئلة من تقويم الدروس، تتغير في كل مرة. اختر الدروس وعدد الأسئلة، وتظهر لك الإجابة الصحيحة بعد كل سؤال.</p>
+  </div></section>
+  <div class="wrap tsetup" id="tsetup">
+    ${last ? `<div class="card tlast"><span>آخر نتيجة لك: <b>${AR(last.score)} من ${AR(last.total)}</b> (${AR(Math.round((100 * last.score) / last.total))}٪)${S.runs.length > 1 ? `، وأعلى نتيجة: <b>${AR(Math.max(...S.runs.map((r) => Math.round((100 * r.score) / r.total))))}٪</b>` : ''}.</span>${wrongIds.length ? `<button type="button" class="btn sm gold" id="redoWrong">أعد ${AR(wrongIds.length)} ${wrongIds.length > 10 ? 'سؤالًا' : 'أسئلة'} أخطأت فيها</button>` : ''}</div>` : ''}
+    <div class="card">
+      <h2 class="th">١. الدروس</h2>
+      <div class="tquick"><button type="button" class="btn sm line" data-all="1">كل الدروس</button><button type="button" class="btn sm line" data-all="0">إلغاء التحديد</button></div>
+      ${parts.map((p) => `<fieldset class="tpart">${p.part ? `<legend><label><input type="checkbox" class="pchk"> ${esc(p.part)}</label></legend>` : ''}<div class="tles">${p.items.map((l) => `<label class="tl"><input type="checkbox" class="lchk" value="${l.no}"${no ? (String(l.no) === no ? ' checked' : '') : ' checked'}><span>${l.comp ? 'التقويم الشامل' : `${AR(l.no)}. ${esc(l.title)}`}</span><small>${AR(pool[l.no].length)}</small></label>`).join('')}</div></fieldset>`).join('')}
+      <h2 class="th">٢. عدد الأسئلة</h2>
+      <div class="seg" role="group" aria-label="عدد الأسئلة">${[10, 20, 40, 0].map((n) => `<button type="button" data-n="${n}" aria-pressed="${n === 10}">${n ? AR(n) : 'كل الأسئلة'}</button>`).join('')}</div>
+      <label class="tself"><input type="checkbox" id="withSelf" checked> مع الأسئلة الكتابية (تكتب الجواب في ذهنك ثم تقارنه بالصحيح وتقيّم نفسك)</label>
+      <div class="tgo"><button type="button" class="btn gold" id="tstart">ابدأ الاختبار</button><span class="small" id="tcount"></span></div>
+    </div>
+  </div>
+  <div class="wrap" id="trun" hidden></div>`;
+  let N = 10;
+  const chosen = () => $$('.lchk:checked').map((x) => +x.value);
+  const avail = () => chosen().flatMap((n) => pool[n]).filter((a) => $('#withSelf').checked || a.kind !== 'self');
+  const count = () => { const n = avail().length; $('#tcount').textContent = n ? `متاح ${AR(n)} سؤالًا من الدروس المختارة.` : 'اختر درسًا واحدًا على الأقل.'; $('#tstart').disabled = !n; };
+  $$('.pchk').forEach((pc) => { const fs = pc.closest('fieldset'); pc.onchange = () => { $$('.lchk', fs).forEach((x) => (x.checked = pc.checked)); count(); }; });
+  $$('[data-all]').forEach((bt) => bt.onclick = () => { $$('.lchk,.pchk').forEach((x) => (x.checked = bt.dataset.all === '1')); count(); });
+  $$('.lchk').forEach((x) => x.onchange = count); $('#withSelf').onchange = count;
+  $$('[data-n]').forEach((bt) => bt.onclick = () => { N = +bt.dataset.n; $$('[data-n]').forEach((x) => x.setAttribute('aria-pressed', String(x === bt))); });
+  count();
+  const begin = (qs) => { $('#tsetup').hidden = true; runTest(b, key, qs); };
+  $('#tstart').onclick = () => { const A = shuffle(avail()); begin(N ? A.slice(0, N) : A); };
+  $('#redoWrong') && ($('#redoWrong').onclick = () => { const ids = new Set(wrongIds); begin(shuffle(Object.values(pool).flat().filter((a) => ids.has(a.id)))); });
+});
+
+function runTest(b, key, qs) {
+  const box = $('#trun'); box.hidden = false;
+  const res = []; let i = 0;
+  const kindLabel = { mcq: 'اختر الإجابة الصحيحة', tf: 'صح أم خطأ؟', self: 'أجب في ذهنك، ثم اكشف الجواب' };
+  const step = () => {
+    const x = qs[i];
+    const opts = x.kind === 'mcq' ? shuffle(x.opts.map((o, k) => ({ o, ok: k === x.a }))) : null;
+    box.innerHTML = `
+    <div class="trun">
+      <div class="tbar" role="progressbar" aria-valuemin="0" aria-valuemax="${qs.length}" aria-valuenow="${i}"><span style="width:${(100 * i) / qs.length}%"></span></div>
+      <div class="tmeta"><span>السؤال ${AR(i + 1)} من ${AR(qs.length)}</span><a href="#lesson-${key}-${x.l}">${x.comp ? 'التقويم الشامل' : `الدرس ${AR(x.l)}: ${esc(x.lt)}`}</a></div>
+      <div class="card tq">
+        <p class="tk">${kindLabel[x.kind]}</p>
+        ${x.lead && x.kind === 'self' ? `<p class="tlead">${md(x.lead)}</p>` : ''}
+        <div class="qq">${md(x.q)}</div>${ayahHTML(x.ayah)}
+        ${x.kind === 'mcq' ? `<div class="opts">${opts.map((o, k) => `<button type="button" class="opt" data-ok="${o.ok ? 1 : 0}">${md(o.o)}</button>`).join('')}</div>` : ''}
+        ${x.kind === 'tf' ? `<div class="opts two"><button type="button" class="opt" data-ok="${x.ok ? 1 : 0}">صح</button><button type="button" class="opt" data-ok="${x.ok ? 0 : 1}">خطأ</button></div>` : ''}
+        ${x.kind === 'self' ? `<button type="button" class="btn ghost" id="reveal">${I('eye')} اكشف الجواب</button><div class="tans" hidden><div class="a">${md(x.a)}</div><p class="tk">هل كان جوابك صحيحًا؟</p><div class="opts two"><button type="button" class="opt self" data-ok="1">أصبت</button><button type="button" class="opt self" data-ok="0">أخطأت</button></div></div>` : ''}
+        <div class="tfb" aria-live="polite"></div>
+      </div>
+      <div class="tnext"><button type="button" class="btn gold" id="tnext" hidden>${i + 1 < qs.length ? 'السؤال التالي' : 'اعرض النتيجة'}</button></div>
+    </div>`;
+    const done = (ok, btn) => {
+      res.push({ x, ok });
+      $$('.opt', box).forEach((o) => { o.disabled = true; if (!o.classList.contains('self') && o.dataset.ok === '1') o.classList.add('ok'); });
+      if (btn && !btn.classList.contains('self') && !ok) btn.classList.add('bad');
+      if (btn && btn.classList.contains('self')) btn.classList.add(ok ? 'ok' : 'bad');
+      const fb = x.kind === 'mcq' ? (x.why ? md(x.why) : '') : x.kind === 'tf' ? (!x.ok && x.fix ? `الصواب: ${md(x.fix)}` : '') : '';
+      $('.tfb', box).innerHTML = `<b class="${ok ? 'good' : 'nope'}">${ok ? 'أحسنت' : 'الجواب الصحيح مُعلَّم بالأخضر'}</b>${fb ? `<span>${fb}</span>` : ''}`;
+      if (x.kind === 'self') $('.tfb', box).innerHTML = `<b class="${ok ? 'good' : 'nope'}">${ok ? 'أحسنت' : 'راجعه في الدرس'}</b>`;
+      $('#tnext').hidden = false; $('#tnext').focus();
+    };
+    $$('.opt', box).forEach((o) => o.onclick = () => done(o.dataset.ok === '1', o));
+    $('#reveal') && ($('#reveal').onclick = (e) => { e.currentTarget.hidden = true; $('.tans', box).hidden = false; });
+    $('#tnext').onclick = () => { i++; i < qs.length ? step() : finish(); };
+    box.scrollIntoView({ block: 'start' });
+  };
+  const finish = () => {
+    const score = res.filter((r) => r.ok).length, total = res.length, pct = Math.round((100 * score) / total);
+    const S = testStats(key);
+    S.runs.push({ score, total, at: Date.now() }); S.runs = S.runs.slice(-20);
+    for (const r of res) { if (r.ok) delete S.wrong[r.x.id]; else S.wrong[r.x.id] = 1; }
+    local.set(testKey(key), S);
+    const by = {}; for (const r of res) { const k = r.x.l; (by[k] = by[k] || { l: k, lt: r.x.lt, comp: r.x.comp, n: 0, ok: 0 }).n++; if (r.ok) by[k].ok++; }
+    const weak = Object.values(by).filter((g) => g.ok / g.n < 0.7).sort((a, c) => a.ok / a.n - c.ok / c.n);
+    const wrong = res.filter((r) => !r.ok);
+    const verdict = pct >= 90 ? 'ممتاز، بارك الله فيك.' : pct >= 75 ? 'جيد جدًّا، راجع ما أخطأت فيه.' : pct >= 50 ? 'جيد، وتحتاج مراجعة الدروس المذكورة أدناه.' : 'راجع الدروس المذكورة أدناه ثم أعد الاختبار.';
+    box.innerHTML = `
+    <div class="trun">
+      <div class="card tres"><div class="ring" style="--p:${pct}"><b>${AR(pct)}٪</b></div><div><h2>${AR(score)} من ${AR(total)}</h2><p>${verdict}</p>
+        <div class="acts">${wrong.length ? `<button type="button" class="btn gold" id="again">أعد الأسئلة التي أخطأت فيها</button>` : ''}<a class="btn ghost" href="#test-${key}" id="newt">اختبار جديد</a></div></div></div>
+      ${weak.length ? `<div class="card"><h3 class="th">دروس تحتاج مراجعة</h3><ul class="weak">${weak.map((g) => `<li><a href="#lesson-${key}-${g.l}">${g.comp ? 'التقويم الشامل' : `الدرس ${AR(g.l)}: ${esc(g.lt)}`}</a><span>${AR(g.ok)} من ${AR(g.n)}</span></li>`).join('')}</ul></div>` : ''}
+      ${wrong.length ? `<div class="card"><h3 class="th">مراجعة الأخطاء</h3><ol class="rev">${wrong.map((r) => `<li><div class="qq">${md(r.x.kind === 'self' && r.x.lead ? `${r.x.lead} — ${r.x.q}` : r.x.q)}</div><div class="a">${r.x.kind === 'mcq' ? md(r.x.opts[r.x.a]) : r.x.kind === 'tf' ? (r.x.ok ? 'العبارة صحيحة.' : `العبارة خاطئة.${r.x.fix ? ` الصواب: ${md(r.x.fix)}` : ''}`) : md(r.x.a)}</div><a class="small" href="#lesson-${key}-${r.x.l}">من ${r.x.comp ? 'التقويم الشامل' : `الدرس ${AR(r.x.l)}`}</a></li>`).join('')}</ol></div>` : ''}
+    </div>`;
+    $('#again') && ($('#again').onclick = () => runTest(b, key, shuffle(wrong.map((r) => r.x))));
+    $('#newt').onclick = (e) => { e.preventDefault(); render(); };
+    box.scrollIntoView({ block: 'start' });
+  };
+  step();
+}
 
 // ---------- البحث ----------
 const SEC_MAP = { 'نص المتن': 'matn', 'نص المنظومة': 'matn', 'الشرح': 'sum', 'الأدلة والشواهد': 'ev', 'التشجير': 'map', 'التقويم': 'quiz', 'مسائل محلولة': 'masail', 'أهداف الدرس': 'goals' };
