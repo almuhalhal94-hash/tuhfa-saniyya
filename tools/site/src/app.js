@@ -170,7 +170,7 @@ route(/^book-([a-z0-9]+)$/, async (key) => {
     ${b.author ? `<p class="by">${esc(b.author)}</p>` : ''}
     <p class="src">${esc(b.src)}</p>
     <ul class="kpis"><li><b>${AR(b.nLessons)}</b>${b.nLessons > 10 ? 'درسًا' : 'دروس'}${b.hasComp ? ' + التقويم الشامل' : ''}</li><li><b>${AR(b.q)}</b>سؤال تقويم</li><li><b>${AR(b.ev)}</b>دليلًا وشاهدًا</li></ul>
-    <div class="acts">${CAT.packageBase ? `<a class="btn gold" href="${pkgUrl(b)}" target="_blank" rel="noopener">${I('zip')} تنزيل الحقيبة كاملة${b.pkg.n ? ` <small>(${fmtSize(b.pkg.n)})</small>` : ''}</a>` : ''}<a class="btn ghost" href="#lesson-${key}-${b.lessons[0].no}">${I('read')} ابدأ القراءة</a></div>
+    <div class="acts">${CAT.packageBase ? `<a class="btn gold" href="${pkgUrl(b)}" target="_blank" rel="noopener">${I('zip')} تنزيل الحقيبة كاملة${b.pkg.n ? ` <small>(${fmtSize(b.pkg.n)})</small>` : ''}</a>` : ''}<a class="btn ghost" href="#notes-${key}">${I('matn')} أوراق الملاحظات</a><a class="btn ghost" href="#lesson-${key}-${b.lessons[0].no}">${I('read')} ابدأ القراءة</a></div>
   </div>${b.cover ? `<div class="pic"><img src="${b.cover}" alt="الصورة التعريفية لكتاب ${esc(b.short)}"></div>` : `<div class="pic cv">${esc(b.short)}</div>`}</div></section>
   <div class="wrap two" style="padding-top:28px">
     <div>
@@ -244,7 +244,7 @@ route(/^lesson-([a-z0-9]+)-(\d+)$/, async (key, no) => {
   <section class="band lhead"><div class="wrap">
     <div class="crumbs"><a href="#">المكتبة</a><span>‹</span><a href="#book-${key}">${esc(b.short)}</a>${L.part && !L.comp ? `<span>‹</span><span>${esc(L.part)}</span>` : ''}</div>
     <h1>${L.comp ? '' : `<span style="color:var(--ab)">الدرس ${AR(L.no)}:</span> `}${esc(L.title)}</h1>
-    <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap">${F.deck ? `<a class="btn gold" href="${url(F.deck.p)}" target="_blank" rel="noopener">${I('slides')} العرض التفاعلي <small>(${fmtSize(F.deck.n)})</small></a>` : ''}${F.memo[0] ? `<a class="btn ghost" href="${url(F.memo[0].p)}" target="_blank" rel="noopener">${I('pdf')} مذكرة الطالب</a>` : ''}</div>
+    <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap">${F.deck ? `<a class="btn gold" href="${url(F.deck.p)}" target="_blank" rel="noopener">${I('slides')} العرض التفاعلي <small>(${fmtSize(F.deck.n)})</small></a>` : ''}${F.memo[0] ? `<a class="btn ghost" href="${url(F.memo[0].p)}" target="_blank" rel="noopener">${I('pdf')} مذكرة الطالب</a>` : ''}${L.comp ? '' : `<a class="btn ghost" href="#notes-${key}-${L.no}">${I('matn')} ورقة الملاحظات</a>`}</div>
   </div></section>
   <div class="wrap lgrid">
     <nav class="toc" aria-label="أقسام الدرس">${S.map((s) => `<a href="#lesson-${key}-${no}" data-go="${s[0]}">${esc(s[1])}</a>`).join('')}<a href="#lesson-${key}-${no}" data-go="files">الملفات</a>
@@ -271,6 +271,67 @@ route(/^lesson-([a-z0-9]+)-(\d+)$/, async (key, no) => {
   const io = new IntersectionObserver((es) => { for (const en of es) if (en.isIntersecting) links.forEach((a) => a.classList.toggle('on', 's-' + a.dataset.go === en.target.id)); }, { rootMargin: '-30% 0px -60% 0px' });
   secs.forEach((s) => io.observe(s));
   const go = store.get('goSec'); if (go) { store.set('goSec', ''); const el = $('#s-' + go); el && setTimeout(() => el.scrollIntoView(), 60); }
+});
+
+// ---------- ورقة الملاحظات (للطباعة) ----------
+// المتن وحدةً وحدةً وتحت كل وحدة أسطر فارغة يكتب فيها الطالب خلف شيخه، أو العناوين فقط.
+const NOTE_DENS = { 1: ['قليلة', 2, 6], 2: ['متوسطة', 4, 9], 3: ['كثيرة', 6, 13] };
+const lines = (n) => `<div class="nlines">${'<div class="nl"></div>'.repeat(n)}</div>`;
+function noteUnits(L) {
+  const M = L.matn; if (!M || !M.lines.length) return [];
+  if (M.kind === 'nazm') return M.lines.map((ln, k) => ({ html: `<div class="bayt"><span class="bn">${AR(M.from + k)}</span>${(Array.isArray(ln) ? ln : [ln, '']).map((s) => `<span>${md(s)}</span>`).join('')}</div>` }));
+  const U = [];
+  for (const p of M.lines) {
+    const head = M.kind !== 'qa' && /^\*\*[^*]+\*\*$/.test(p.trim()) && p.length < 90;
+    if (M.kind === 'qa' && !/^\*\*س/.test(p) && U.length) { U[U.length - 1].html += `<p>${md(p)}</p>`; continue; }
+    U.push({ html: `<p${head ? ' class="nh"' : ''}>${md(p)}</p>`, head });
+  }
+  return U;
+}
+function notePage(b, L, mode, d) {
+  const [, per, big] = NOTE_DENS[d];
+  const heads = (L.summary || []).map((s) => s.title).filter(Boolean);
+  let body;
+  const U = mode === 'text' ? noteUnits(L) : [];
+  if (U.length) body = `<div class="matn nmatn">${U.map((u) => `<div class="nu">${u.html}${u.head ? '' : lines(per)}</div>`).join('')}</div>`;
+  else if (heads.length) body = heads.map((h) => `<div class="nu"><h3 class="nt">${md(h)}</h3>${lines(big)}</div>`).join('');
+  else body = `<div class="nu">${lines(big * 2)}</div>`;
+  return `<section class="npage">
+    <header class="nhead"><div><span class="nb">${esc(b.name)}</span><h2>${L.comp ? '' : `الدرس ${AR(L.no)}: `}${esc(L.title)}</h2></div>
+      <div class="nfields"><span>الاسم:</span><span>التاريخ:</span><span>الشيخ:</span></div></header>
+    ${body}
+    <footer class="nfoot">المكتبة العلمية — ملاحظاتي في ${esc(b.short)}</footer></section>`;
+}
+route(/^notes-([a-z0-9]+)(?:-(\d+))?$/, async (key, no) => {
+  const b = byKey[key]; if (!b) { location.hash = ''; return; }
+  main.innerHTML = '<div class="loading"><div class="spin"></div></div>';
+  await lesson(key, b.lessons[0].no); const all = await lessonCache.get(key);
+  const list = no ? [all[no]].filter(Boolean) : b.lessons.filter((l) => !l.comp).map((l) => all[l.no]).filter(Boolean);
+  if (!list.length) { location.hash = '#book-' + key; return; }
+  const one = list.length === 1 && !!no, L0 = list[0];
+  const hasText = list.some((L) => L.matn && L.matn.lines.length);
+  const st = { mode: store.get('nMode') || 'text', d: +(store.get('nDen') || 2) };
+  if (!hasText) st.mode = 'titles';
+  document.title = `ورقة الملاحظات — ${one ? L0.title : b.short}`;
+  const draw = () => { $('#npages').innerHTML = list.map((L) => notePage(b, L, st.mode, st.d)).join(''); };
+  main.innerHTML = `
+  <section class="band lhead noprint"><div class="wrap">
+    <div class="crumbs"><a href="#">المكتبة</a><span>‹</span><a href="#book-${key}">${esc(b.short)}</a>${one ? `<span>‹</span><a href="#lesson-${key}-${L0.no}">${esc(L0.title)}</a>` : ''}</div>
+    <h1>ورقة الملاحظات${one ? '' : ` — ${esc(b.short)} كاملًا`}</h1>
+    <p class="nlead">اطبعها واكتب ملاحظاتك تحت كل ${hasText ? 'فقرة من المتن' : 'عنوان'} وأنت تحضر الدرس عند شيخك.${one ? '' : ` ${lessonsWord(list.length)}، كل درس في صفحة جديدة.`}</p>
+  </div></section>
+  <div class="wrap ntools noprint">
+    ${hasText ? `<div class="seg" role="group" aria-label="محتوى الورقة"><button type="button" data-m="text">مع نص المتن</button><button type="button" data-m="titles">العناوين فقط</button></div>` : ''}
+    <div class="seg" role="group" aria-label="عدد الأسطر">${Object.entries(NOTE_DENS).map(([k, v]) => `<button type="button" data-d="${k}">أسطر ${v[0]}</button>`).join('')}</div>
+    <button type="button" class="btn gold" id="nprint">${I('pdf')} اطبع أو احفظ PDF</button>
+    ${one ? `<a class="btn line" href="#notes-${key}">ورقة الكتاب كاملًا</a>` : ''}
+  </div>
+  <div class="wrap"><div id="npages" class="npages"></div></div>`;
+  const sync = () => { $$('[data-m]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.m === st.mode))); $$('[data-d]').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.d === st.d))); draw(); };
+  $$('[data-m]').forEach((x) => x.onclick = () => { st.mode = x.dataset.m; store.set('nMode', st.mode); sync(); });
+  $$('[data-d]').forEach((x) => x.onclick = () => { st.d = +x.dataset.d; store.set('nDen', String(st.d)); sync(); });
+  $('#nprint').onclick = () => window.print();
+  sync();
 });
 
 // ---------- البحث ----------
