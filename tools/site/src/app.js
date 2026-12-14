@@ -103,8 +103,8 @@ function bindSearchBox(root, mode = 'search') {
 }
 
 function bookCard(b) {
-  const cover = `<div class="cover">${STAR}<span class="fanb">${esc(b.fan)}</span><h3>${esc(b.name)}</h3></div>`;
-  return `<a class="book" href="#book-${b.key}" data-fan="${esc(b.fan)}">${cover}
+  const cover = `<div class="cover">${STAR}<span class="fanb">${esc(b.br || b.fan)}</span><h3>${esc(b.name)}</h3></div>`;
+  return `<a class="book" href="#book-${b.key}" data-fan="${esc(b.fan)}" data-br="${esc(b.br || '')}">${cover}
     <div class="meta"><b>${esc(b.name)}</b><span class="by">${esc(b.author)}</span>
     <div class="nums"><span><b>${AR(b.nLessons)}</b> ${b.nLessons > 10 ? 'درسًا' : 'دروس'}</span>${b.hasComp ? '<span>+ الشامل</span>' : ''}<span><b>${AR(b.q)}</b> سؤالًا</span></div></div></a>`;
 }
@@ -130,6 +130,7 @@ route(/^$/, async () => {
     <section class="sec" id="books">
       <div class="sec-h"><h2>رفّ الكتب</h2><p>اختر الفن، ثم الكتاب، ثم الدرس.</p></div>
       <div class="fans" role="group" aria-label="تصفية بالفن"><button class="fan on" data-f="">الكل <small>${AR(B.length)}</small></button>${fans.map((f) => `<button class="fan" data-f="${esc(f)}">${esc(f)} <small>${AR(B.filter((b) => b.fan === f).length)}</small></button>`).join('')}</div>
+      <div class="fans subs" role="group" aria-label="تصفية بالفرع" hidden></div>
       <div class="shelf">${B.map(bookCard).join('')}</div>
     </section>
     <section class="sec" style="padding-top:0">
@@ -143,7 +144,16 @@ route(/^$/, async () => {
     </section>
   </div>`;
   bindSearchBox(main);
-  $$('.fan').forEach((b) => b.onclick = () => { $$('.fan').forEach((x) => x.classList.toggle('on', x === b)); $$('.book').forEach((k) => k.hidden = !!b.dataset.f && k.dataset.fan !== b.dataset.f); });
+  const subs = $('.subs', main);
+  const show = (f, br) => $$('.book').forEach((k) => k.hidden = (!!f && k.dataset.fan !== f) || (!!br && k.dataset.br !== br));
+  $$('.fans:not(.subs) .fan').forEach((b) => b.onclick = () => {
+    $$('.fans:not(.subs) .fan').forEach((x) => x.classList.toggle('on', x === b));
+    const f = b.dataset.f, brs = [...new Set(B.filter((k) => k.fan === f && k.br).map((k) => k.br))];
+    subs.hidden = brs.length < 2;
+    subs.innerHTML = brs.length < 2 ? '' : `<button class="fan on" data-b="">كل ${esc(f)}</button>` + brs.map((r) => `<button class="fan" data-b="${esc(r)}">${esc(r)} <small>${AR(B.filter((k) => k.br === r).length)}</small></button>`).join('');
+    $$('.fan', subs).forEach((s) => s.onclick = () => { $$('.fan', subs).forEach((x) => x.classList.toggle('on', x === s)); show(f, s.dataset.b); });
+    show(f, '');
+  });
   setTimeout(() => index(), 1500);
 });
 
@@ -155,7 +165,7 @@ route(/^book-([a-z0-9]+)$/, async (key) => {
   const parts = []; for (const l of b.lessons) { let p = parts.find((x) => x.part === (l.comp ? '' : l.part)); if (!p) parts.push((p = { part: l.comp ? '' : l.part, items: [] })); p.items.push(l); }
   main.innerHTML = `
   <section class="band bhero"><div class="wrap bhero-in"><div>
-    <div class="crumbs"><a href="#">المكتبة</a><span>‹</span><span>${esc(b.fan)}</span></div>
+    <div class="crumbs"><a href="#">المكتبة</a><span>‹</span><span>${esc(b.fan)}</span>${b.br ? `<span>‹</span><span>${esc(b.br)}</span>` : ''}</div>
     <h1>${esc(b.name)}</h1>
     ${b.author ? `<p class="by">${esc(b.author)}</p>` : ''}
     <p class="src">${esc(b.src)}</p>

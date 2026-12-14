@@ -38,7 +38,11 @@ const BLD = extractObject(path.join(DECK, 'build.js'), 'BOOKS');
 const EXTRA = CONFIG.books || {};
 
 // ترتيب الفنون في الصفحة الرئيسة
-const FAN_ORDER = ['العقيدة', 'الأذكار', 'الفقه', 'الفرائض', 'أصول الفقه', 'مصطلح الحديث', 'التجويد', 'النحو', 'الصرف', 'اللغة'];
+const FAN_ORDER = ['العقيدة', 'الأذكار', 'الفقه', 'الفرائض', 'أصول الفقه', 'مصطلح الحديث', 'التجويد', 'اللغة'];
+// علوم اللغة يجمعها فن واحد «اللغة»، وفروعه تظهر شارةً على الكتاب وتصفيةً فرعية (بطلب الشيخ 2026-12-14).
+const BRANCH = { 'النحو': 'اللغة', 'الصرف': 'اللغة', 'البلاغة': 'اللغة', 'متن اللغة': 'اللغة' };
+const BR_ORDER = ['النحو', 'الصرف', 'البلاغة', 'متن اللغة'];
+const branchOf = (badge) => (badge === 'اللغة' ? 'متن اللغة' : badge);
 
 const QURAN = (() => { try { return require(require.resolve('quran-json/dist/quran.json', { paths: [DECK] })); } catch { return require('quran-json/dist/quran.json'); } })();
 const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -214,7 +218,7 @@ async function main() {
     for (const p of all.sort()) { const st = fs.statSync(p); h.update(rel(p) + st.size); total += st.size; }
     const nonComp = lessons.filter((l) => !l.comp).length;
     books.push({
-      key, dir: meta.dir, name: meta.name, short: meta.short || meta.name, fan: meta.badge || ex.fan || '', author: meta.author || '',
+      key, dir: meta.dir, name: meta.name, short: meta.short || meta.name, fan: BRANCH[branchOf(meta.badge || ex.fan || '')] || meta.badge || ex.fan || '', br: BRANCH[branchOf(meta.badge || ex.fan || '')] ? branchOf(meta.badge || ex.fan || '') : '', author: meta.author || '',
       src: (meta.src || '').replace(/<[^>]+>/g, ''), sub: (meta.sub || '').replace(/<[^>]+>/g, ''),
       lessons, nLessons: nonComp, hasComp: lessons.some((l) => l.comp), cover,
       extras: bookExtras(dir, meta.short || meta.name),
@@ -223,7 +227,7 @@ async function main() {
     });
     console.log('✓', meta.short, lessons.length, 'درسًا');
   }
-  books.sort((a, b) => ((FAN_ORDER.indexOf(a.fan) + 99) % 99) - ((FAN_ORDER.indexOf(b.fan) + 99) % 99) || keys.indexOf(a.key) - keys.indexOf(b.key));
+  books.sort((a, b) => ((FAN_ORDER.indexOf(a.fan) + 99) % 99) - ((FAN_ORDER.indexOf(b.fan) + 99) % 99) || BR_ORDER.indexOf(a.br) - BR_ORDER.indexOf(b.br) || keys.indexOf(a.key) - keys.indexOf(b.key));
   // ملفات وُضعت في مجلد كتاب آخر تُنسب إلى كتابها
   for (const st of STRAY) { const b = books.filter((x) => st.name.includes(x.short)).sort((p, q) => q.short.length - p.short.length)[0]; if (b) b.extras.push({ p: rel(st.f), n: size(st.f), l: st.name.replace(/\.(pdf|pptx)$/i, '').replace(/[\u200e\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim() }); }
   // أحجام الحزم إن كانت مبنية محليًّا (packages/<key>.zip)
