@@ -416,3 +416,19 @@ a.hit:focus-visible{outline:3px solid var(--au)}
 .term dd a{display:block;font-size:13.5px;margin-top:2px}
 @media(max-width:600px){.term{grid-template-columns:1fr}.sg{grid-template-columns:auto 1fr}.sg small{grid-column:2}}
 .band:has(.sugg:not([hidden])){overflow:visible;z-index:5}
+
+/* زر الرجوع */
+.backbtn{display:inline-flex;align-items:center;gap:6px;border:1.5px solid rgb(244 234 210/.45);background:rgb(255 255 255/.06);color:#f4ead2;border-radius:99px;padding:5px 14px 5px 12px;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;min-height:38px}
+.backbtn:hover{background:rgb(255 255 255/.14)}
+.backbtn:focus-visible{outline:3px solid var(--ab);outline-offset:2px}
+.backbtn svg{width:18px;height:18px}
+/* اختبر نفسك: كل الأسئلة ظاهرة */
+.tsticky{position:sticky;top:64px;z-index:6;display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;box-shadow:var(--sh)}
+.tsticky .tbar{flex:1;min-width:60px}
+.tsticky #tprog{font-size:14px;font-weight:700;color:var(--g);white-space:nowrap}
+.tqh{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.tqh .tn{width:30px;height:30px;border-radius:50%;background:var(--gs);color:var(--g);display:grid;place-items:center;font-weight:800;flex:none}
+.tqh .tk{margin:0;flex:1}
+.tq.is-ok{border-inline-start:4px solid #2e9a62}
+.tq.is-bad{border-inline-start:4px solid #c4493b}
+@media(max-width:600px){.tsticky{top:96px;flex-wrap:wrap}.tsticky #tprog{white-space:normal}}

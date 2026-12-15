@@ -65,7 +65,22 @@ function index(onProgress) {
 // ---------- التوجيه ----------
 const routes = [];
 const route = (re, fn) => routes.push([re, fn]);
+// سجل التنقل: الرجوع يعيد الصفحة السابقة نفسها وموضعها، لا الرئيسة.
+const NAV = { stack: [], cur: location.hash.replace(/^#/, ''), back: false, y: null };
+function onHash() {
+  const h = location.hash.replace(/^#/, '');
+  const top = NAV.stack[NAV.stack.length - 1];
+  if (NAV.back || (top && top.h === h)) { const t = NAV.stack.pop(); NAV.y = t ? t.y : null; NAV.back = false; }
+  else if (h !== NAV.cur) { NAV.stack.push({ h: NAV.cur, y: window.scrollY }); NAV.y = null; if (NAV.stack.length > 60) NAV.stack.shift(); }
+  NAV.cur = h;
+  render();
+}
+function goBack() {
+  if (!NAV.stack.length) { location.hash = ''; return; }
+  NAV.back = true; location.hash = NAV.stack[NAV.stack.length - 1].h;
+}
 async function render() {
+  const bk = $('#backBtn'); if (bk) bk.hidden = !NAV.stack.length;
   const h = decodeURIComponent(location.hash.slice(1));
   for (const [re, fn] of routes) {
     const m = h.match(re);
@@ -73,14 +88,16 @@ async function render() {
       const key = h === '' ? 'home' : (h.split('-')[0]);
       $$('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.nav === (['book', 'lesson', 'notes', 'test'].includes(key) ? 'home' : key === 'terms' ? 'search' : key)));
       try { await fn(...m.slice(1)); } catch (e) { console.error(e); main.innerHTML = `<div class="wrap empty"><p>تعذّر فتح هذه الصفحة.</p><a class="btn" href="#">العودة للرئيسة</a></div>`; }
-      window.scrollTo(0, 0);
+      const y = NAV.y; NAV.y = null;
+      if (y != null) requestAnimationFrame(() => window.scrollTo(0, y)); else window.scrollTo(0, 0);
       main.focus({ preventScroll: true });
       return;
     }
   }
   location.hash = '';
 }
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange', onHash);
+$('#backBtn') && ($('#backBtn').onclick = goBack);
 
 // ---------- الرئيسة ----------
 const SUGG = ['شروط الصلاة', 'معنى لا إله إلا الله', 'الحديث الحسن', 'ميراث الأم', 'علامات الاسم', 'الإدغام بغنة', 'العام والخاص', 'أذكار الصباح'];
@@ -276,7 +293,7 @@ route(/^lesson-([a-z0-9]+)-(\d+)$/, async (key, no) => {
 
 // ---------- ورقة الملاحظات (للطباعة) ----------
 // المتن وحدةً وحدةً وتحت كل وحدة أسطر فارغة يكتب فيها الطالب خلف شيخه، أو العناوين فقط.
-const NOTE_DENS = { 1: ['قليلة', 2, 6], 2: ['متوسطة', 4, 9], 3: ['كثيرة', 6, 13] };
+const NOTE_DENS = { 1: ['قليلة', 4, 10], 2: ['متوسطة', 7, 16], 3: ['كثيرة', 11, 24] };
 const lines = (n) => `<div class="nlines">${'<div class="nl"></div>'.repeat(n)}</div>`;
 function noteUnits(L) {
   const M = L.matn; if (!M || !M.lines.length) return [];
@@ -299,7 +316,7 @@ function notePage(b, L, mode, d) {
   else body = `<div class="nu">${lines(big * 2)}</div>`;
   return `<section class="npage">
     <header class="nhead"><div><span class="nb">${esc(b.name)}</span><h2>${L.comp ? '' : `الدرس ${AR(L.no)}: `}${esc(L.title)}</h2></div>
-      <div class="nfields"><span>الاسم:</span><span>التاريخ:</span><span>الشيخ:</span></div></header>
+</header>
     ${body}
     <footer class="nfoot">المكتبة العلمية — ملاحظاتي في ${esc(b.short)}</footer></section>`;
 }
@@ -311,7 +328,7 @@ route(/^notes-([a-z0-9]+)(?:-(\d+))?$/, async (key, no) => {
   if (!list.length) { location.hash = '#book-' + key; return; }
   const one = list.length === 1 && !!no, L0 = list[0];
   const hasText = list.some((L) => L.matn && L.matn.lines.length);
-  const st = { mode: store.get('nMode') || 'text', d: +(store.get('nDen') || 2) };
+  const st = { mode: store.get('nMode') || 'text', d: +(local.get('nDen2') || 2) };
   if (!hasText) st.mode = 'titles';
   document.title = `ورقة الملاحظات — ${one ? L0.title : b.short}`;
   const draw = () => { $('#npages').innerHTML = list.map((L) => notePage(b, L, st.mode, st.d)).join(''); };
@@ -330,7 +347,7 @@ route(/^notes-([a-z0-9]+)(?:-(\d+))?$/, async (key, no) => {
   <div class="wrap"><div id="npages" class="npages"></div></div>`;
   const sync = () => { $$('[data-m]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.m === st.mode))); $$('[data-d]').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.d === st.d))); draw(); };
   $$('[data-m]').forEach((x) => x.onclick = () => { st.mode = x.dataset.m; store.set('nMode', st.mode); sync(); });
-  $$('[data-d]').forEach((x) => x.onclick = () => { st.d = +x.dataset.d; store.set('nDen', String(st.d)); sync(); });
+  $$('[data-d]').forEach((x) => x.onclick = () => { st.d = +x.dataset.d; local.set('nDen2', st.d); sync(); });
   $('#nprint').onclick = () => window.print();
   sync();
 });
@@ -398,55 +415,63 @@ route(/^test-([a-z0-9]+)(?:-(\d+))?$/, async (key, no) => {
 });
 
 function runTest(b, key, qs) {
+  // كل الأسئلة في صفحة واحدة: يجيب الطالب بأي ترتيب، ويرى الصواب عند كل سؤال، ثم يعرض النتيجة متى شاء.
   const box = $('#trun'); box.hidden = false;
-  const res = []; let i = 0;
+  const res = new Array(qs.length).fill(null);
   const kindLabel = { mcq: 'اختر الإجابة الصحيحة', tf: 'صح أم خطأ؟', self: 'أجب في ذهنك، ثم اكشف الجواب' };
-  const step = () => {
-    const x = qs[i];
-    const opts = x.kind === 'mcq' ? shuffle(x.opts.map((o, k) => ({ o, ok: k === x.a }))) : null;
-    box.innerHTML = `
-    <div class="trun">
-      <div class="tbar" role="progressbar" aria-valuemin="0" aria-valuemax="${qs.length}" aria-valuenow="${i}"><span style="width:${(100 * i) / qs.length}%"></span></div>
-      <div class="tmeta"><span>السؤال ${AR(i + 1)} من ${AR(qs.length)}</span><a href="#lesson-${key}-${x.l}">${x.comp ? 'التقويم الشامل' : `الدرس ${AR(x.l)}: ${esc(x.lt)}`}</a></div>
-      <div class="card tq">
-        <p class="tk">${kindLabel[x.kind]}</p>
-        ${x.lead && x.kind === 'self' ? `<p class="tlead">${md(x.lead)}</p>` : ''}
-        <div class="qq">${md(x.q)}</div>${ayahHTML(x.ayah)}
-        ${x.kind === 'mcq' ? `<div class="opts">${opts.map((o, k) => `<button type="button" class="opt" data-ok="${o.ok ? 1 : 0}">${md(o.o)}</button>`).join('')}</div>` : ''}
-        ${x.kind === 'tf' ? `<div class="opts two"><button type="button" class="opt" data-ok="${x.ok ? 1 : 0}">صح</button><button type="button" class="opt" data-ok="${x.ok ? 0 : 1}">خطأ</button></div>` : ''}
-        ${x.kind === 'self' ? `<button type="button" class="btn ghost" id="reveal">${I('eye')} اكشف الجواب</button><div class="tans" hidden><div class="a">${md(x.a)}</div><p class="tk">هل كان جوابك صحيحًا؟</p><div class="opts two"><button type="button" class="opt self" data-ok="1">أصبت</button><button type="button" class="opt self" data-ok="0">أخطأت</button></div></div>` : ''}
-        <div class="tfb" aria-live="polite"></div>
-      </div>
-      <div class="tnext"><button type="button" class="btn gold" id="tnext" hidden>${i + 1 < qs.length ? 'السؤال التالي' : 'اعرض النتيجة'}</button></div>
+  const card = (x, i) => {
+    const opts = x.kind === 'mcq' ? shuffle(x.opts.map((o) => ({ o, ok: x.opts.indexOf(o) === x.a }))) : null;
+    return `<div class="card tq" id="tq-${i}" data-i="${i}">
+      <div class="tqh"><span class="tn">${AR(i + 1)}</span><span class="tk">${kindLabel[x.kind]}</span><a class="small" href="#lesson-${key}-${x.l}">${x.comp ? 'التقويم الشامل' : `الدرس ${AR(x.l)}`}</a></div>
+      ${x.lead && x.kind === 'self' ? `<p class="tlead">${md(x.lead)}</p>` : ''}
+      <div class="qq">${md(x.q)}</div>${ayahHTML(x.ayah)}
+      ${x.kind === 'mcq' ? `<div class="opts">${opts.map((o) => `<button type="button" class="opt" data-ok="${o.ok ? 1 : 0}">${md(o.o)}</button>`).join('')}</div>` : ''}
+      ${x.kind === 'tf' ? `<div class="opts two"><button type="button" class="opt" data-ok="${x.ok ? 1 : 0}">صح</button><button type="button" class="opt" data-ok="${x.ok ? 0 : 1}">خطأ</button></div>` : ''}
+      ${x.kind === 'self' ? `<button type="button" class="btn sm ghost reveal">${I('eye')} اكشف الجواب</button><div class="tans" hidden><div class="a">${md(x.a)}</div><p class="tk">هل كان جوابك صحيحًا؟</p><div class="opts two"><button type="button" class="opt self" data-ok="1">أصبت</button><button type="button" class="opt self" data-ok="0">أخطأت</button></div></div>` : ''}
+      <div class="tfb" aria-live="polite"></div>
     </div>`;
-    const done = (ok, btn) => {
-      res.push({ x, ok });
-      $$('.opt', box).forEach((o) => { o.disabled = true; if (!o.classList.contains('self') && o.dataset.ok === '1') o.classList.add('ok'); });
-      if (btn && !btn.classList.contains('self') && !ok) btn.classList.add('bad');
-      if (btn && btn.classList.contains('self')) btn.classList.add(ok ? 'ok' : 'bad');
-      const fb = x.kind === 'mcq' ? (x.why ? md(x.why) : '') : x.kind === 'tf' ? (!x.ok && x.fix ? `الصواب: ${md(x.fix)}` : '') : '';
-      $('.tfb', box).innerHTML = `<b class="${ok ? 'good' : 'nope'}">${ok ? 'أحسنت' : 'الجواب الصحيح مُعلَّم بالأخضر'}</b>${fb ? `<span>${fb}</span>` : ''}`;
-      if (x.kind === 'self') $('.tfb', box).innerHTML = `<b class="${ok ? 'good' : 'nope'}">${ok ? 'أحسنت' : 'راجعه في الدرس'}</b>`;
-      $('#tnext').hidden = false; $('#tnext').focus();
-    };
-    $$('.opt', box).forEach((o) => o.onclick = () => done(o.dataset.ok === '1', o));
-    $('#reveal') && ($('#reveal').onclick = (e) => { e.currentTarget.hidden = true; $('.tans', box).hidden = false; });
-    $('#tnext').onclick = () => { i++; i < qs.length ? step() : finish(); };
-    box.scrollIntoView({ block: 'start' });
   };
+  box.innerHTML = `
+  <div class="trun">
+    <div class="tsticky"><span id="tprog"></span><div class="tbar"><span id="tbarIn"></span></div><button type="button" class="btn sm gold" id="tfin">اعرض النتيجة</button></div>
+    ${qs.map(card).join('')}
+    <div class="tnext"><button type="button" class="btn gold" id="tfin2">اعرض النتيجة</button></div>
+  </div>`;
+  const prog = () => {
+    const n = res.filter((r) => r !== null).length, ok = res.filter((r) => r === true).length;
+    $('#tprog').textContent = `أجبت ${AR(n)} من ${AR(qs.length)}، الصحيح ${AR(ok)}`;
+    $('#tbarIn').style.width = `${(100 * n) / qs.length}%`;
+  };
+  $$('.tq', box).forEach((c) => {
+    const i = +c.dataset.i, x = qs[i];
+    const done = (ok, btn) => {
+      if (res[i] !== null) return; res[i] = ok;
+      $$('.opt', c).forEach((o) => { o.disabled = true; if (!o.classList.contains('self') && o.dataset.ok === '1') o.classList.add('ok'); });
+      if (btn.classList.contains('self')) btn.classList.add(ok ? 'ok' : 'bad'); else if (!ok) btn.classList.add('bad');
+      const fb = x.kind === 'mcq' ? (x.why ? md(x.why) : '') : x.kind === 'tf' ? (!x.ok && x.fix ? `الصواب: ${md(x.fix)}` : '') : '';
+      $('.tfb', c).innerHTML = x.kind === 'self' ? `<b class="${ok ? 'good' : 'nope'}">${ok ? 'أحسنت' : 'راجعه في الدرس'}</b>` : `<b class="${ok ? 'good' : 'nope'}">${ok ? 'أحسنت' : 'الجواب الصحيح مُعلَّم بالأخضر'}</b>${fb ? `<span>${fb}</span>` : ''}`;
+      c.classList.add(ok ? 'is-ok' : 'is-bad'); prog();
+    };
+    $$('.opt', c).forEach((o) => o.onclick = () => done(o.dataset.ok === '1', o));
+    const rv = $('.reveal', c); rv && (rv.onclick = () => { rv.hidden = true; $('.tans', c).hidden = false; });
+  });
+  prog();
   const finish = () => {
-    const score = res.filter((r) => r.ok).length, total = res.length, pct = Math.round((100 * score) / total);
+    const answered = qs.map((x, i) => ({ x, ok: res[i] })).filter((r) => r.ok !== null);
+    const left = qs.length - answered.length;
+    if (!answered.length) { $('#tprog').textContent = 'أجب عن سؤال واحد على الأقل.'; return; }
+    const score = answered.filter((r) => r.ok).length, total = answered.length, pct = Math.round((100 * score) / total);
     const S = testStats(key);
     S.runs.push({ score, total, at: Date.now() }); S.runs = S.runs.slice(-20);
-    for (const r of res) { if (r.ok) delete S.wrong[r.x.id]; else S.wrong[r.x.id] = 1; }
+    for (const r of answered) { if (r.ok) delete S.wrong[r.x.id]; else S.wrong[r.x.id] = 1; }
     local.set(testKey(key), S);
-    const by = {}; for (const r of res) { const k = r.x.l; (by[k] = by[k] || { l: k, lt: r.x.lt, comp: r.x.comp, n: 0, ok: 0 }).n++; if (r.ok) by[k].ok++; }
+    const by = {}; for (const r of answered) { const k = r.x.l; (by[k] = by[k] || { l: k, lt: r.x.lt, comp: r.x.comp, n: 0, ok: 0 }).n++; if (r.ok) by[k].ok++; }
     const weak = Object.values(by).filter((g) => g.ok / g.n < 0.7).sort((a, c) => a.ok / a.n - c.ok / c.n);
-    const wrong = res.filter((r) => !r.ok);
+    const wrong = answered.filter((r) => !r.ok);
     const verdict = pct >= 90 ? 'ممتاز، بارك الله فيك.' : pct >= 75 ? 'جيد جدًّا، راجع ما أخطأت فيه.' : pct >= 50 ? 'جيد، وتحتاج مراجعة الدروس المذكورة أدناه.' : 'راجع الدروس المذكورة أدناه ثم أعد الاختبار.';
     box.innerHTML = `
     <div class="trun">
-      <div class="card tres"><div class="ring" style="--p:${pct}"><b>${AR(pct)}٪</b></div><div><h2>${AR(score)} من ${AR(total)}</h2><p>${verdict}</p>
+      <div class="card tres"><div class="ring" style="--p:${pct}"><b>${AR(pct)}٪</b></div><div><h2>${AR(score)} من ${AR(total)}</h2><p>${verdict}${left ? ` (تركت ${AR(left)} ${left > 10 ? 'سؤالًا' : left > 2 ? 'أسئلة' : left === 2 ? 'سؤالين' : 'سؤالًا'} بلا إجابة.)` : ''}</p>
         <div class="acts">${wrong.length ? `<button type="button" class="btn gold" id="again">أعد الأسئلة التي أخطأت فيها</button>` : ''}<a class="btn ghost" href="#test-${key}" id="newt">اختبار جديد</a></div></div></div>
       ${weak.length ? `<div class="card"><h3 class="th">دروس تحتاج مراجعة</h3><ul class="weak">${weak.map((g) => `<li><a href="#lesson-${key}-${g.l}">${g.comp ? 'التقويم الشامل' : `الدرس ${AR(g.l)}: ${esc(g.lt)}`}</a><span>${AR(g.ok)} من ${AR(g.n)}</span></li>`).join('')}</ul></div>` : ''}
       ${wrong.length ? `<div class="card"><h3 class="th">مراجعة الأخطاء</h3><ol class="rev">${wrong.map((r) => `<li><div class="qq">${md(r.x.kind === 'self' && r.x.lead ? `${r.x.lead} — ${r.x.q}` : r.x.q)}</div><div class="a">${r.x.kind === 'mcq' ? md(r.x.opts[r.x.a]) : r.x.kind === 'tf' ? (r.x.ok ? 'العبارة صحيحة.' : `العبارة خاطئة.${r.x.fix ? ` الصواب: ${md(r.x.fix)}` : ''}`) : md(r.x.a)}</div><a class="small" href="#lesson-${key}-${r.x.l}">من ${r.x.comp ? 'التقويم الشامل' : `الدرس ${AR(r.x.l)}`}</a></li>`).join('')}</ol></div>` : ''}
@@ -455,7 +480,8 @@ function runTest(b, key, qs) {
     $('#newt').onclick = (e) => { e.preventDefault(); render(); };
     box.scrollIntoView({ block: 'start' });
   };
-  step();
+  $('#tfin').onclick = finish; $('#tfin2').onclick = finish;
+  box.scrollIntoView({ block: 'start' });
 }
 
 // ---------- البحث ----------
@@ -683,7 +709,7 @@ route(/^about$/, async () => {
   document.title = 'عن المكتبة';
   main.innerHTML = `<div class="wrap prose" style="padding-top:26px">
   <div class="sec-h"><h2>عن المكتبة</h2></div>
-  <p>${esc(CAT.title)}: حقائب تعليمية لمتون العلم الشرعي أعدّها ${esc(CAT.owner)}، للمعلم الذي يشرح أولًا، ولطالب العلم المبتدئ. لكل كتاب: عرض تفاعلي لكل درس، ومذكرة للطالب محلولة وغير محلولة، وتقويم بنموذج إجابته، وتشجير يجمع الدرس.</p>
+  <p>${esc(CAT.title)}: حقائب تعليمية لمتون العلم الشرعي، للمعلم الذي يشرح أولًا، ولطالب العلم المبتدئ. لكل كتاب: عرض تفاعلي لكل درس، ومذكرة للطالب محلولة وغير محلولة، وتقويم بنموذج إجابته، وتشجير يجمع الدرس.</p>
   <h2>منهج الإعداد</h2><ul>
   <li>نص المتن مشكول تشكيلًا تامًّا، ومقابل على طبعته المعتمدة، والفروق في الهامش.</li>
   <li>الآيات بالرسم العثماني منقولة من مصحف المدينة (موسوعة القرآن الكريم) بأرقامها، ولا تُكتب من الذاكرة.</li>
@@ -703,7 +729,6 @@ route(/^about$/, async () => {
   try {
     CAT = await getJSON('data/catalog.json');
     CAT.books.forEach((b) => (byKey[b.key] = b));
-    $('#foot-owner').textContent = CAT.owner;
     if (CAT.calc) $('#nav-calc').hidden = false;
     render();
   } catch (e) { main.innerHTML = '<div class="wrap empty"><p>تعذّر تحميل فهرس المكتبة. تحقّق من الاتصال وأعد المحاولة.</p></div>'; }
