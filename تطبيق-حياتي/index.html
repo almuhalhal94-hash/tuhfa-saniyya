@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حياتي</title>
+<meta name="claude:search" content="نموذج تجريبي لتطبيق «حياتي» بالعربي: يختار الشخص قسماً (الزواج والأسرة، المال، الدين، العمل، الحياة العامة) ثم يجيب بأسئلة قصيرة باختيارات جاهزة حتى يصل لخطوات عملية مع آية مناسبة وزر للتفصيل بالأدلة ومصادرها. وفي كل قسم ركن «تصبير» فيه قصص من الصحابة والتابعين مع توضيحات. تصميم أخضر زمردي مع رسم شروق فوق تلال.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7faf8,#071a16);--ink:light-dark(#10241f,#e7f2ee);--soft:light-dark(#587069,#93aea6);--card:light-dark(#ffffff,#0e2a24);--line:light-dark(#dbe8e3,#1d3f37);--g:#0b4f43;--g2:light-dark(#e2f2ec,#123a32);--acc:#ff8a3d;--acc2:light-dark(#c2560f,#ffb27f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+button,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px 40px}
+.hero{background:var(--g);color:#fff;position:relative;overflow:hidden}
+.hero svg{display:block;width:100%;height:auto}
+.hero .tx{position:absolute;inset:0;padding:26px 22px;display:flex;flex-direction:column;justify-content:flex-start}
+.hero h1{font:700 44px/1.05 Alexandria,sans-serif;margin:0}
+.hero p{margin:8px 0 0;font-size:17px;color:#d9efe7;max-width:22em}
+.gear{position:absolute;top:16px;left:16px;width:44px;height:44px;border-radius:50%;background:#ffffff1f;display:grid;place-items:center}
+.cards{display:grid;gap:12px;margin-top:-34px;position:relative}
+.card{display:flex;align-items:center;gap:14px;width:100%;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;min-height:84px;box-shadow:0 8px 24px -18px #0b4f4399}
+.card .ic{flex:none;width:54px;height:54px;border-radius:16px;background:var(--g2);display:grid;place-items:center;color:var(--g)}
+:root[data-theme=dark] .card .ic,.card .ic{color:light-dark(var(--g),#7fd4bd)}
+.card b{display:block;font:700 18px/1.3 Alexandria,sans-serif}
+.card span{font-size:14px;color:var(--soft)}
+.top{background:var(--g);color:#fff;position:sticky;top:0;z-index:4}
+.top .in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 12px}
+.top h2{font:700 20px Alexandria,sans-serif;margin:0;flex:1}
+.back{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#ffffff1f}
+.tabs{max-width:640px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;padding:0 12px 12px;gap:8px}
+.tabs button{min-height:44px;border-radius:999px;background:#ffffff1a;color:#fff;font-weight:500}
+.tabs button[aria-selected=true]{background:#fff;color:var(--g);font-weight:700}
+.lead{font:700 22px/1.4 Alexandria,sans-serif;margin:22px 0 12px}
+.opts{display:grid;gap:8px;margin:12px 0}
+.opt{min-height:52px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);text-align:start;padding:10px 16px;font-weight:500;display:flex;align-items:center;gap:10px}
+.opt::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.opt.other{color:var(--soft);border-style:dashed}.opt.other::before{background:var(--soft)}
+.opt:active{transform:scale(.99)}
+.you{display:flex;justify-content:flex-start;margin:16px 0 8px}
+.you span{background:var(--g);color:#fff;border-radius:14px 14px 14px 4px;padding:8px 14px;font-size:15px}
+.bot{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px;margin:8px 0;position:relative}
+.bot .say{margin:0;font-size:17px}
+.steps{margin:12px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:10px;margin:8px 0}
+.steps li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--g);color:#fff;font:700 14px/26px Alexandria;text-align:center}
+.ayah{background:var(--g2);border-radius:14px;padding:12px 14px;margin-top:12px;font:20px/1.9 Amiri,serif}
+.ayah small{display:block;font:13px "IBM Plex Sans Arabic";color:var(--soft)}
+.refer{margin-top:12px;font-size:14px;border-inline-start:3px solid var(--acc);padding-inline-start:10px;color:var(--soft)}
+.ask{margin:14px 0 0;font-weight:700}
+.det{margin-top:12px;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;background:var(--g2);color:light-dark(var(--g),#9fe3cf);font-size:14px;font-weight:700}
+.detail{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;font-size:15px}
+.detail p{margin:0 0 8px}.detail ul{margin:0 0 8px;padding-inline-start:20px}
+.src{margin-top:8px;font-size:13px}.src a{display:block;color:var(--acc2);overflow-wrap:anywhere}
+.alert{background:#b3261e;color:#fff;border-radius:14px;padding:12px 16px;margin-top:12px;font-weight:700}
+.wait{color:var(--soft);display:flex;gap:6px;align-items:center;padding:6px 0}
+.wait i{width:8px;height:8px;border-radius:50%;background:var(--acc);animation:b 1s infinite alternate}
+.wait i:nth-child(2){animation-delay:.2s}.wait i:nth-child(3){animation-delay:.4s}
+@keyframes b{to{opacity:.2;transform:translateY(-4px)}}
+.write{display:flex;gap:8px;margin:10px 0}
+.write textarea{flex:1;min-height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:12px;font-size:16px;resize:none}
+.write button{min-width:64px;border-radius:14px;background:var(--acc);color:#fff;font-weight:700}
+.story{display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px;min-height:76px}
+.story .av{flex:none;width:48px;height:48px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font:700 20px Alexandria}
+.story b{display:block;font-size:16px}.story span{font-size:14px;color:var(--soft)}
+.tag{display:inline-block;font-size:12px;padding:0 8px;border-radius:999px;background:var(--g2);color:light-dark(var(--g),#9fe3cf);margin-inline-start:6px;vertical-align:middle}
+.tale h3{font:700 24px/1.3 Alexandria,sans-serif;margin:20px 0 4px}
+.tale .body{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px}
+.tale .body p{margin:0 0 10px}.tale .body ul{margin:0 0 10px;padding-inline-start:20px}
+.tale .body b{color:light-dark(var(--g),#9fe3cf)}
+.restart{margin:18px auto 0;display:block;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);color:var(--soft)}
+.foot{font-size:13px;color:var(--soft);text-align:center;margin-top:24px}
+dialog{border:0;border-radius:20px;max-width:min(460px,92vw);padding:22px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0009}
+dialog h3{font:700 22px Alexandria;margin:0 0 8px}
+label{display:block;margin:12px 0 4px;font-weight:500}
+select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;margin-top:16px}
+.btn.s{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.shelf{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;margin:0 -16px;padding-inline:16px}
+.shelf button{flex:none;width:72%;max-width:260px;scroll-snap-align:start;text-align:start;background:var(--g);color:#fff;border-radius:18px;padding:16px;min-height:132px;display:flex;flex-direction:column;justify-content:space-between}
+.shelf button b{font:700 18px/1.3 Alexandria,sans-serif}.shelf button span{font-size:14px;color:#d9efe7}.shelf small{font-size:12px;color:var(--acc)}
+.more{display:flex;justify-content:space-between;align-items:center;margin:26px 0 8px}.more h2{font:700 20px Alexandria;margin:0}
+.more button{color:var(--acc2);font-weight:700;min-height:44px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chips button{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card)}
+.chips button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.grp{font:700 15px Alexandria;color:var(--soft);margin:18px 0 8px}
+@media(prefers-reduced-motion:reduce){.wait i{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="setD"><h3>الإعدادات</h3>
+<label for="madhhab">مذهبي</label>
+<select id="madhhab"><option value="">بدون تحديد</option><option>المالكي</option><option>الشافعي</option><option>الحنبلي</option><option>الحنفي</option></select>
+<label for="style">طريقة الكلام</label>
+<select id="style"><option>فصحى مبسطة</option><option>لهجة خليجية</option></select>
+<p style="font-size:14px;color:var(--soft)">الأجوبة من القرآن والسنة ثم أقوال العلماء المعاصرين والمتأخرين وهيئات الإفتاء. محادثاتك تبقى في جهازك.</p>
+<button class="btn" id="saveSet" type="button">حفظ</button> <button class="btn s" id="closeSet" type="button">إغلاق</button></dialog>
+<script>
+{
+const IC={
+rings:'<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="18" r="7"/><circle cx="20" cy="18" r="7"/><path d="M10 7l2-3 2 3"/></svg>',
+coin:'<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4"><ellipse cx="16" cy="9" rx="9" ry="4"/><path d="M7 9v7c0 2.2 4 4 9 4s9-1.8 9-4V9M7 16v7c0 2.2 4 4 9 4s9-1.8 9-4v-7"/></svg>',
+arch:'<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 28V15a10 10 0 0 1 20 0v13zM12 28v-7a4 4 0 0 1 8 0v7"/><path d="M16 3v2"/></svg>',
+bag:'<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4" y="10" width="24" height="17" rx="3"/><path d="M12 10V7a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3M4 17h24"/></svg>',
+compass:'<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="16" cy="16" r="12"/><path d="M20 12l-2.5 6.5L11 21l2.5-6.5z"/></svg>'};
+const SECS=[
+{k:"zawaj",t:"الزواج والأسرة",d:"الزوجين، الأبناء، الوالدين",ic:"rings",start:["خلاف بيني وبين زوجي أو زوجتي","مقبل على الزواج ومتردد","مشكلة في تربية الأبناء","علاقتي مع أهلي متوترة"],
+ topics:[["الأبناء وتربيتهم", [["لقمان ووصيته لابنه", "رجل صالح", "وصايا أب حكيم خلّدها القرآن"], ["إبراهيم وإسماعيل", "نبيان", "أب وابن يبنيان البيت معاً"], ["يعقوب ووصيته لبنيه", "نبي", "ما تعبدون من بعدي؟"], ["نوح وابنه", "نبي", "أب دعا ابنه حتى آخر لحظة"], ["أم سليم وابنها أنس", "صحابية", "أهدت ابنها لخدمة النبي ﷺ"], ["ابن عباس الغلام", "صحابي", "يا غلام إني أعلمك كلمات"]]], ["فقد الولد أو تأخره", [["يعقوب وفقد يوسف", "نبي", "فصبر جميل والله المستعان"], ["زكريا ودعاؤه بالولد", "نبي", "رزقه الله يحيى على كبر"], ["إبراهيم وسارة", "نبي", "بشارة بإسحاق بعد طول انتظار"], ["أم سليم وأبو طلحة", "صحابيان", "صبر جميل عند موت ابنهما"], ["النبي ﷺ وموت ابنه إبراهيم", "نبي", "إن العين تدمع والقلب يحزن"]]], ["بين الزوجين", [["خديجة رضي الله عنها", "صحابية", "سند زوجها: كلا والله لا يخزيك الله"], ["خولة بنت ثعلبة", "صحابية", "شكت إلى الله فنزلت سورة المجادلة"], ["زينب بنت النبي ﷺ", "صحابية", "قلادة أمها وفاء لزوجها أبي العاص"], ["سلمان وأبو الدرداء", "صحابيان", "إن لأهلك عليك حقاً"], ["النبي ﷺ يسابق عائشة", "نبي", "لطف الزوج مع أهله"], ["فاطمة وعلي", "صحابيان", "تعب البيت فعلّمهما النبي ﷺ التسبيح"], ["آسية امرأة فرعون", "امرأة صالحة", "ثبتت مع زوج ظالم"]]], ["الوالدين والأهل", [["إبراهيم وأبوه", "نبي", "يا أبت: برّ مع اختلاف الدين"], ["أويس القرني", "تابعي", "برّه بأمه رفع قدره"], ["سعد بن أبي وقاص وأمه", "صحابي", "أمه أضربت عن الطعام ليترك دينه"], ["أسماء وأمها", "صحابية", "صلي أمك"], ["جريج العابد", "رجل صالح", "دعوة أمه حين لم يجبها"], ["صاحب الغار البار بوالديه", "رجل صالح", "انتظر والديه حتى الفجر بالحليب"]]], ["الفقد والترمّل والطلاق", [["أم سلمة رضي الله عنها", "صحابية", "فقدت زوجها فعوّضها الله خيراً منه"], ["عائشة رضي الله عنها", "صحابية", "صبرها حتى نزلت براءتها"], ["زينب بنت جحش", "صحابية", "بعد طلاقها زوّجها الله من فوق سبع سماوات"]]]]},
+{k:"mal",t:"المال",d:"الديون، الادخار، الزكاة، الحلال",ic:"coin",start:["علي ديون وضاقت علي","أبي أدخر وما أعرف كيف","عندي سؤال عن الزكاة","هل هذي المعاملة حلال؟"],
+ topics:[["الديون والضيق", [["جابر ودين أبيه", "صحابي", "بركة في التمر قضت الدين كله"], ["صاحب الألف دينار", "رجل صالح", "أرسل الدين في خشبة وتوكل على الله"], ["درع النبي ﷺ المرهونة", "نبي", "مات ودرعه مرهونة عند يهودي"]]], ["الفقر والصبر على الرزق", [["أبو هريرة وأيام الجوع", "صحابي", "صبر على الجوع في طلب العلم"], ["مصعب بن عمير", "صحابي", "من الترف إلى ثوب لا يكفي كفنه"], ["موسى في مدين", "نبي", "رب إني لما أنزلت إلي من خير فقير"], ["مريم ورزق المحراب", "امرأة صالحة", "هو من عند الله"]]], ["الكسب الحلال", [["عبدالرحمن بن عوف", "صحابي", "ترك ماله وقال: دلوني على السوق"], ["داود وعمل يده", "نبي", "كان يأكل من عمل يده"], ["زكريا النجار", "نبي", "نبي يعمل بيده"], ["حكيم بن حزام", "صحابي", "اليد العليا خير من اليد السفلى"]]], ["الإنفاق والبركة", [["أبو طلحة وبيرحاء", "صحابي", "تصدق بأحب ماله إليه"], ["الأنصاري وضيف النبي ﷺ", "صحابي", "آثر ضيفه بعشاء أولاده"], ["عثمان وبئر رومة", "صحابي", "اشترى البئر للمسلمين"], ["أبو بكر الصديق", "صحابي", "أبقيت لهم الله ورسوله"], ["صاحب الحديقة", "رجل صالح", "اسق حديقة فلان"], ["صهيب الرومي", "صحابي", "ترك ماله للهجرة: ربح البيع"]]]]},
+{k:"din",t:"الدين والفقه",d:"العبادات، الحلال والحرام، الإيمان",ic:"arch",start:["سؤال في الصلاة أو الطهارة","سؤال في الصيام","هل هذا الشي حلال أو حرام؟","أحس إيماني ضعف"],
+ topics:[["الثبات على الدين", [["بلال بن رباح", "صحابي", "أحد أحد تحت العذاب"], ["آل ياسر", "صحابة", "صبراً آل ياسر فإن موعدكم الجنة"], ["خباب بن الأرت", "صحابي", "شكا الشدة فبشّره النبي ﷺ"], ["أصحاب الكهف", "فتية صالحون", "فرّوا بدينهم فآواهم الله"], ["الغلام والملك", "غلام صالح", "قصة أصحاب الأخدود"], ["إبراهيم والنار", "نبي", "يا نار كوني برداً وسلاماً"], ["سحرة فرعون", "مؤمنون صادقون", "آمنوا وثبتوا أمام التهديد"], ["أبو ذر الغفاري", "صحابي", "جهر بالشهادة وسط قريش"]]], ["التوبة والرجوع إلى الله", [["آدم وتوبته", "نبي", "ربنا ظلمنا أنفسنا"], ["قاتل المئة نفس", "رجل تائب", "باب التوبة لا يُغلق"], ["الغامدية", "صحابية", "تابت توبة لو قسمت على أهل المدينة لوسعتهم"], ["كعب بن مالك", "صحابي", "صدق فتاب الله عليه"], ["ثمامة بن أثال", "صحابي", "من أبغض الناس إلى أحبهم في يوم"], ["عمر بن الخطاب", "صحابي", "كيف تغيّر قلبه ودخل الإسلام"]]], ["الفتور وضعف الإيمان", [["حنظلة الأسيدي", "صحابي", "خاف على إيمانه: ساعة وساعة"], ["ابن عمر وقيام الليل", "صحابي", "نعم الرجل عبدالله لو كان يصلي من الليل"], ["محب قل هو الله أحد", "صحابي", "حبك إياها أدخلك الجنة"]]]]},
+{k:"amal",t:"العمل",d:"الضغط، الزملاء، الرزق",ic:"bag",start:["ضغط كبير في العمل","مشكلة مع مديري أو زملائي","أدور وظيفة وتأخرت","عندي سؤال عن حكم شي في عملي"],
+ topics:[["الأمانة والصدق", [["عبدالله بن مسعود", "صحابي", "راعي الغنم الأمين"], ["أبو عبيدة بن الجراح", "صحابي", "أمين هذه الأمة"], ["يوسف وخزائن الأرض", "نبي", "إني حفيظ عليم"], ["موسى القوي الأمين", "نبي", "إن خير من استأجرت القوي الأمين"], ["صاحب الأجير في الغار", "رجل صالح", "نمّى أجر أجيره حتى صار وادياً"]]], ["الضغط والمسؤولية", [["عمر وعام الرمادة", "صحابي", "مسؤول عاش جوع رعيته"], ["عمر بن عبدالعزيز", "تابعي", "حمل المسؤولية بأمانة وزهد"], ["نوح ودعوته الطويلة", "نبي", "صبر في عمله ألف سنة إلا خمسين"], ["معاذ بن جبل", "صحابي", "وصية النبي ﷺ له حين أرسله لليمن"], ["سليمان وتفقد الطير", "نبي", "قائد يتابع فريقه"]]], ["البحث عن عمل والرزق", [["موسى يعمل في مدين", "نبي", "عمل ثماني حجج ثم صار نبياً"], ["سلمان الفارسي", "صحابي", "رحلة طويلة وتعب حتى وصل"], ["النبي ﷺ يرعى الغنم", "نبي", "ما من نبي إلا رعى الغنم"]]], ["الزملاء والمدير", [["موسى وهارون", "نبيان", "اشدد به أزري"], ["أنس بن مالك", "صحابي", "خدم عشر سنين فما قيل له: أف"]]]]},
+{k:"hayah",t:"الحياة العامة",d:"قرارات، هموم، علاقات، وقت",ic:"compass",start:["محتار في قرار","أحس بضيق وهم","وقتي ضايع","مشكلة مع صديق"],
+ topics:[["الهم والضيق", [["يونس في بطن الحوت", "نبي", "لا إله إلا أنت سبحانك"], ["أبو بكر في الغار", "صحابي", "لا تحزن إن الله معنا"], ["هاجر في الوادي", "امرأة صالحة", "إذن لا يضيعنا"]]], ["المرض والابتلاء", [["أيوب وصبره", "نبي", "أني مسني الضر وأنت أرحم الراحمين"], ["المرأة التي تُصرع", "صحابية", "إن شئت صبرت ولك الجنة"], ["عمران بن حصين", "صحابي", "صبر على مرض طويل"], ["عروة بن الزبير", "تابعي", "فقد رجله وابنه في يوم فقال: لك الحمد"]]], ["القرارات والحيرة", [["أم موسى", "امرأة صالحة", "فألقيه في اليم ولا تخافي"], ["صلح الحديبية", "صحابة", "شروط صعبة صارت فتحاً"]]], ["العلاقات والأصدقاء", [["أبو بكر ومسطح", "صحابي", "ألا تحبون أن يغفر الله لكم"], ["يوسف وإخوته", "نبي", "لا تثريب عليكم اليوم"], ["الأحنف بن قيس", "تابعي", "الحلم الذي ساد به قومه"]]], ["الخوف من المستقبل", [["ثابت بن قيس", "صحابي", "خاف أن يحبط عمله فبُشّر بالجنة"], ["عبدالله بن عباس", "صحابي", "احفظ الله يحفظك"], ["سعيد بن جبير", "تابعي", "ثبت على الحق أمام الحجاج"]]]]}];
+SECS.forEach(sc=>{sc.stories=sc.topics.flatMap(([t,st])=>st.map(x=>[x[0],x[1],x[2],t]))});
+const ALL=SECS.flatMap(sc=>sc.stories.map((x,i)=>({s:sc.k,sec:sc.t,i,n:x[0],tag:x[1],h:x[2]})));
+const KEY="hayati.v2";
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S=S||{v:"home",sec:null,tab:"talk",conv:{},tales:{},story:null,set:{madhhab:"",style:"فصحى مبسطة"}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const md=t=>{let h="",ul=false;for(const raw of esc(t).split("\n")){const l=raw.trim().replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");if(/^[-•]\s/.test(l)){if(!ul){h+="<ul>";ul=true}h+="<li>"+l.slice(2)+"</li>"}else{if(ul){h+="</ul>";ul=false}if(l)h+="<p>"+l+"</p>"}}return h+(ul?"</ul>":"")};
+const links=s=>s&&s.length?`<div class="src"><b>المصادر</b>${s.filter(x=>/^https?:\/\//.test(x.url)).map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a>`).join("")}</div>`:"";
+const sec=()=>SECS.find(s=>s.k===S.sec);
+let busy=false,sampleP=null,writing=false;
+const getSample=()=>sampleP||(sampleP=claude.use("sample").catch(()=>null));
+
+const RULES=()=>`أنت «حياتي»، مساعد يعين الناس في مشاكل الحياة. المرجعية بالترتيب: القرآن، ثم السنة الصحيحة، ثم أقوال العلماء المعاصرين والمتأخرين المعتبرين وفتاوى هيئات الإفتاء الرسمية (المجلس الأعلى للشؤون الإسلامية في البحرين، اللجنة الدائمة، مجمع الفقه الإسلامي الدولي، أيوفي في المعاملات).
+${S.set.madhhab?"مذهب المستخدم: "+S.set.madhhab+"، فقدّم قول مذهبه.":"المستخدم لم يحدد مذهباً: اذكر المعتمد عند الجمهور، والخلاف باختصار إن وُجد."}
+اكتب بال${S.set.style}، بجمل قصيرة مرتبة.
+ممنوع منعاً باتاً: المدح، الشكر، الثناء على السؤال أو على الشخص، عبارات مثل (أشكرك، سؤال جميل، أحسنت، بارك الله فيك على سؤالك)، والمقدمات. ابدأ بالمفيد مباشرة.
+لا شيء بلا دليل في كل الأقسام. تعاطف بكلمة قصيرة عند الحاجة فقط. إن شعرت بفتور عن الدين فذكّر بالله بجملة لطيفة واحدة، بلا وعظ ولا لوم.
+أحِل وجوباً لمفتٍ أو المحكمة الشرعية في: الطلاق وألفاظه، الخلع، الحضانة، قسمة تركة معينة، الكفارات المعقدة، المعاملات المالية الكبيرة، وحقوق الآخرين. الطب للطبيب والقانون للمحامي.
+إن ظهر تفكير في الانتحار أو إيذاء النفس أو عنف أو خطر حاضر: تعاطف بصدق واطلب الاتصال بالطوارئ في البحرين 999 والتواصل مع شخص يثق فيه.`;
+
+const STEP=`
+أعد JSON فقط بهذا الشكل:
+{"reply":"جملة أو جملتان قصيرتان","ayah":{"text":"نص الآية حرفياً","ref":"اسم السورة: رقم الآية"} أو null,"question":"سؤال واحد قصير أو null","options":["خيار","خيار"],"done":false,"steps":[],"refer":null,"crisis":false}
+- اجمع ما تحتاجه بسؤالين أو ثلاثة كحد أقصى. كل سؤال قصير جداً، وخياراته من 2 إلى 4، كل خيار من 2 إلى 6 كلمات ويغطي الحالات الشائعة. لا تضف خيار (أخرى) فالواجهة تضيفه.
+- عندما تكتمل الصورة: done=true، وsteps من 2 إلى 4 خطوات عملية قصيرة (كل خطوة سطر)، وquestion=null، وoptions متابعة قصيرة مثل: "عندي سؤال ثاني"، "أبي خطوات أكثر".
+- ayah فقط إن كانت مناسبة جداً وأنت متأكد من نصها حرفياً، وإلا null. لا تذكر أحاديث ولا قصصاً هنا، فهي تأتي في زر التفصيل مع مصادرها.
+- refer: جملة قصيرة إن احتاج مختصاً، وإلا null. crisis: true عند الخطر.`;
+
+function convMsgs(c){const s=sec();const m=[{role:"user",content:RULES()+STEP+"\n\nالقسم: "+s.t+"\nاختيار المستخدم: "+c.turns[0].pick}];
+ c.turns.forEach((t,i)=>{if(t.bot){m.push({role:"assistant",content:JSON.stringify(t.bot)});if(c.turns[i+1])m.push({role:"user",content:c.turns[i+1].pick})}});return m}
+
+async function pick(text){
+ if(busy||!text.trim())return;
+ const c=S.conv[S.sec]||(S.conv[S.sec]={turns:[]});
+ c.turns.push({pick:text.trim()});writing=false;busy=true;save();render();
+ const sample=await getSample();
+ const t=c.turns[c.turns.length-1];
+ if(!sample){t.bot={reply:"هذي الصفحة تحتاج تنفتح من claude.ai وأنت مسجل دخول.",options:[]};busy=false;save();render();return}
+ try{
+  const v=await sample.json(convMsgs(c),{cache:false});
+  t.bot={reply:String(v.reply||""),ayah:v.ayah&&v.ayah.text?{text:String(v.ayah.text),ref:String(v.ayah.ref||"")}:null,question:v.question?String(v.question):null,options:Array.isArray(v.options)?v.options.slice(0,4).map(String):[],done:!!v.done,steps:Array.isArray(v.steps)?v.steps.slice(0,5).map(String):[],refer:v.refer?String(v.refer):null,crisis:!!v.crisis};
+ }catch(e){c.turns.pop();busy=false;render();toast(e&&e.code==="rate_limited"?"وصلت الحد الحين، جرب بعد شوي.":e&&e.code==="not_granted"?"وافق على استخدام Claude عشان أقدر أرد.":"ما ضبط الرد، جرب مرة ثانية.");return}
+ busy=false;save();render();
+}
+
+async function detail(i){
+ const c=S.conv[S.sec],t=c.turns[i];if(!t||t.det&&t.det.text)return;
+ t.det={text:"",loading:true};render();
+ const sample=await getSample();if(!sample){t.det={text:"ما يشتغل في هذا العرض."};render();return}
+ let web=false;try{web=!!(await sample.limits()).webSearch}catch(e){}
+ const ctx=c.turns.slice(0,i+1).map(x=>"المستخدم: "+x.pick+(x.bot?"\nحياتي: "+x.bot.reply+(x.bot.steps||[]).join("؛ "):"")).join("\n");
+ const q=RULES()+`\n\nهذه محادثة في قسم ${sec().t}:\n${ctx}\n\nاكتب تفصيلاً لآخر رد، بلا مقدمات ولا مدح، 120 إلى 200 كلمة، بهذه العناوين فقط حسب الحاجة بين نجمتين: **التوجيه**، **الدليل** (آية بنصها وموضعها، وحديث بمن رواه ودرجته)، **أقوال العلماء** (المعاصرين والمتأخرين، مع اسم العالم أو الهيئة)، **تنبيه**. النقاط تبدأ بشرطة. لا تذكر حديثاً أو قولاً لم تتحقق من مصدره. لا تضع في البحث أي تفاصيل شخصية.`;
+ try{const r=await sample(q,{webSearch:web,cache:false,onText:({text})=>{t.det={text,loading:true};const el=$("det"+i);if(el)el.innerHTML=md(text)}});t.det={text:r.text||"",sources:r.sources||[]}}
+ catch(e){t.det=null;toast("ما ضبط التفصيل، جرب مرة ثانية.")}
+ save();render();
+}
+
+async function tale(idx){
+ const s=sec(),st=s.stories[idx],key=s.k+":"+st[0];S.story=idx;S.v="story";save();render();
+ if(S.tales[key]&&S.tales[key].text&&!S.tales[key].loading)return;
+ S.tales[key]={text:"",loading:true};render();
+ const sample=await getSample();if(!sample){S.tales[key]={text:"ما يشتغل في هذا العرض."};render();return}
+ let web=false;try{web=!!(await sample.limits()).webSearch}catch(e){}
+ const q=`اروِ قصة «${st[0]}» (${st[2]}) كما وردت في المصادر الصحيحة المعتمدة، بلا زيادة ولا تأليف ولا حوار مخترع، لمن يمر بتجربة «${st[3]}» في باب «${s.t}» ويحتاج تصبيراً. إن كانت قصة نبي أو من ذكرهم القرآن فاعتمد على آيات القرآن بنصها وموضعها وصحيح السنة وكتب التفسير المعتمدة، ولا تذكر الإسرائيليات. اربط القصة بتجربة «${st[3]}» تحديداً.
+اكتب بال${S.set.style}، بلا مقدمات ولا مدح، بهذه العناوين بين نجمتين:
+**القصة** (120 إلى 180 كلمة، أسلوب سهل وقريب)
+**توضيحات** (2 إلى 4 نقاط تبدأ بشرطة: معنى كلمة أو سياق الحدث)
+**وقفات لحياتك** (2 إلى 3 نقاط تبدأ بشرطة تربط القصة بهموم ${s.t})
+**المصدر** (الكتاب ومن رواه ودرجته إن كان حديثاً)
+إن كان جزء من القصة المشهورة لا يثبت فلا تذكره، أو نبّه عليه في التوضيحات.`;
+ try{const r=await sample(q,{webSearch:web,cache:false,onText:({text})=>{S.tales[key]={text,loading:true};const el=$("tale");if(el)el.innerHTML=md(text)}});S.tales[key]={text:r.text||"",sources:r.sources||[]}}
+ catch(e){delete S.tales[key];toast("ما ضبطت القصة، جرب مرة ثانية.")}
+ save();render();
+}
+
+function toast(m){const d=document.createElement("div");d.className="alert";d.style.cssText="position:fixed;bottom:16px;inset-inline:16px;max-width:600px;margin:auto;z-index:9";d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),3500)}
+
+const HERO=`<svg viewBox="0 0 400 230" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="400" height="230" fill="#0b4f43"/><circle cx="92" cy="150" r="46" fill="#ff8a3d"/><circle cx="92" cy="150" r="70" fill="#ff8a3d" opacity=".18"/><path d="M0 170 Q90 120 180 160 T400 140 V230 H0z" fill="#0f6655"/><path d="M0 195 Q120 160 240 190 T400 180 V230 H0z" fill="#13806a"/><path d="M230 230 C200 205 250 195 195 182 S150 170 138 160" stroke="#ffe2cc" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="2 12"/><path d="M0 215 Q140 196 260 214 T400 210 V230 H0z" style="fill:var(--bg)"/></svg>`;
+
+function render(){
+ const a=$("app");
+ if(S.v==="home"){
+  a.innerHTML=`<section class="hero">${HERO}<div class="tx"><h1>حياتي</h1><p>وش اللي شاغل بالك؟ اختر، ونمشي خطوة خطوة.</p></div><button class="gear" id="gear" type="button" aria-label="الإعدادات"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></section>
+  <div class="wrap"><div class="cards">${SECS.map(s=>`<button class="card" type="button" data-sec="${s.k}"><span class="ic">${IC[s.ic]}</span><span><b>${s.t}</b><span>${s.d}</span></span></button>`).join("")}</div>
+  <div class="more"><h2>قصص تصبّرك</h2><button type="button" id="lib">كل القصص (${ALL.length})</button></div>
+  <div class="shelf">${ALL.filter((x,i)=>i%4===0).map(x=>`<button type="button" data-lib="${x.s}:${x.i}"><small>${esc(x.tag)} · ${esc(x.sec)}</small><b>${esc(x.n)}</b><span>${esc(x.h)}</span></button>`).join("")}</div>
+  <p class="foot">نسخة تجريبية. إرشادات عامة من مصادر موثوقة، وليست فتوى شخصية.</p></div>`;
+  return}
+ if(S.v==="lib"){
+  const f=S.f||"all",kind=x=>/نبي/.test(x.tag)?"n":/صحاب/.test(x.tag)?"s":"t",L=ALL.filter(x=>f==="all"||kind(x)===f);
+  a.innerHTML=`<div class="top"><div class="in"><button class="back" id="back" type="button" aria-label="رجوع"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></button><h2>مكتبة التصبير</h2></div></div>
+  <div class="wrap"><div class="chips">${[["all","الكل"],["n","الأنبياء"],["s","الصحابة والصحابيات"],["t","التابعون والصالحون"]].map(([k,t])=>`<button type="button" data-f="${k}" aria-pressed="${f===k}">${t}</button>`).join("")}</div>
+  ${SECS.map(sc=>{const g=L.filter(x=>x.s===sc.k);return g.length?`<p class="grp">${sc.t}</p>`+g.map(x=>`<button class="story" type="button" data-lib="${x.s}:${x.i}"><span class="av">${esc(x.n[0])}</span><span><b>${esc(x.n)}<span class="tag">${esc(x.tag)}</span></b><span>${esc(x.h)}</span></span></button>`).join(""):""}).join("")}
+  <p class="foot">كل قصة تُروى من المصادر الموثقة مع توضيحات ومصدرها.</p></div>`;
+  return}
+ const s=sec();
+ const bar=`<div class="top"><div class="in"><button class="back" id="back" type="button" aria-label="رجوع"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></button><h2>${S.v==="story"?"تصبير":s.t}</h2></div>${S.v==="sec"?`<div class="tabs" role="tablist"><button type="button" role="tab" data-tab="talk" aria-selected="${S.tab==="talk"}">مشكلتي</button><button type="button" role="tab" data-tab="sabr" aria-selected="${S.tab==="sabr"}">تصبير</button></div>`:""}</div>`;
+ if(S.v==="story"){
+  const st=s.stories[S.story],t=S.tales[s.k+":"+st[0]]||{};
+  a.innerHTML=bar+`<div class="wrap tale"><h3>${esc(st[0])}<span class="tag">${esc(st[1])}</span></h3><p style="color:var(--soft);margin:0 0 12px">${esc(st[2])} · ${esc(st[3])}</p><div class="body"><div id="tale">${t.text?md(t.text):""}</div>${t.loading&&!t.text?`<div class="wait"><i></i><i></i><i></i> أرجع للمصادر...</div>`:""}${links(t.sources)}</div></div>`;
+  return}
+ if(S.tab==="sabr"){
+  a.innerHTML=bar+`<div class="wrap"><p class="lead">قصص تصبّرك في ${s.t}</p>${s.topics.map(([t])=>`<p class="grp">${esc(t)}</p>`+s.stories.map((x,i)=>x[3]===t?`<button class="story" type="button" data-story="${i}"><span class="av">${esc(x[0][0])}</span><span><b>${esc(x[0])}<span class="tag">${esc(x[1])}</span></b><span>${esc(x[2])}</span></span></button>`:"").join("")).join("")}<p class="foot">كل قصة من مصادر موثقة مع توضيحات.</p></div>`;
+  return}
+ const c=S.conv[s.k];
+ let h="";
+ if(!c||!c.turns.length){h=`<p class="lead">وش أقرب شي لحالك؟</p><div class="opts">${s.start.map(o=>`<button class="opt" type="button" data-pick="${esc(o)}">${esc(o)}</button>`).join("")}<button class="opt other" type="button" id="other">شي ثاني، أكتبه بنفسي</button></div>`}
+ else{
+  c.turns.forEach((t,i)=>{h+=`<div class="you"><span>${esc(t.pick)}</span></div>`;
+   if(t.bot){const b=t.bot,last=i===c.turns.length-1;
+    h+=`<div class="bot"><p class="say">${esc(b.reply)}</p>${b.steps&&b.steps.length?`<ol class="steps">${b.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:""}${b.ayah?`<div class="ayah">﴿${esc(b.ayah.text)}﴾<small>${esc(b.ayah.ref)}</small></div>`:""}${b.refer?`<div class="refer">${esc(b.refer)}</div>`:""}${b.crisis?`<div class="alert">إذا أنت أو أحد في خطر الحين، اتصل بالطوارئ على 999.</div>`:""}
+    ${t.det?`<div class="detail"><div id="det${i}">${md(t.det.text||"")}</div>${t.det.loading&&!t.det.text?`<div class="wait"><i></i><i></i><i></i> أجمع الأدلة...</div>`:""}${links(t.det.sources)}</div>`:`<button class="det" type="button" data-det="${i}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7.5v.5"/></svg> تفصيل بالأدلة</button>`}
+    ${last&&b.question?`<p class="ask">${esc(b.question)}</p>`:""}</div>`;
+    if(last&&!busy)h+=`<div class="opts">${(b.options||[]).map(o=>`<button class="opt" type="button" data-pick="${esc(o)}">${esc(o)}</button>`).join("")}<button class="opt other" type="button" id="other">شي ثاني، أكتبه بنفسي</button></div>`}
+  });
+  if(busy)h+=`<div class="bot"><div class="wait"><i></i><i></i><i></i></div></div>`;
+  if(!busy)h+=`<button class="restart" type="button" id="restart">ابدأ من جديد</button>`;
+ }
+ if(writing)h+=`<form class="write" id="wf"><textarea id="wq" placeholder="اكتب باختصار..."></textarea><button>إرسال</button></form>`;
+ a.innerHTML=bar+`<div class="wrap">${h}<p class="foot">إرشادات عامة وليست فتوى شخصية.</p></div>`;
+ if(writing){$("wq").focus()}
+ if(c&&c.turns.length)window.scrollTo(0,document.body.scrollHeight);
+}
+
+document.addEventListener("click",e=>{
+ const el=e.target.closest("button");if(!el||el.closest("dialog"))return;
+ const d=el.dataset;
+ if(d.sec){S.sec=d.sec;S.v="sec";S.tab="talk";writing=false;save();render();scrollTo(0,0)}
+ else if(d.tab){S.tab=d.tab;save();render()}
+ else if(d.pick)pick(d.pick);
+ else if(d.det)detail(+d.det);
+ else if(d.story){S.from=null;tale(+d.story)}
+ else if(d.lib){const[k,i]=d.lib.split(":");S.sec=k;S.tab="sabr";S.from=S.v==="lib"?"lib":"home";tale(+i);scrollTo(0,0)}
+ else if(d.f){S.f=d.f;save();render()}
+ else if(el.id==="lib"){S.v="lib";save();render();scrollTo(0,0)}
+ else if(el.id==="back"){if(S.v==="story"&&S.from){S.v=S.from;S.from=null}else{S.v=S.v==="story"?"sec":"home";if(S.v==="sec")S.tab="sabr"}writing=false;save();render();scrollTo(0,0)}
+ else if(el.id==="other"){writing=true;render()}
+ else if(el.id==="restart"){delete S.conv[S.sec];save();render()}
+ else if(el.id==="gear"){$("madhhab").value=S.set.madhhab;$("style").value=S.set.style;$("setD").showModal()}
+});
+document.addEventListener("submit",e=>{if(e.target.id==="wf"){e.preventDefault();pick($("wq").value)}});
+$("saveSet").onclick=()=>{S.set={madhhab:$("madhhab").value,style:$("style").value};save();$("setD").close()};
+$("closeSet").onclick=()=>$("setD").close();
+if(S.v==="story"&&S.story==null)S.v="sec";
+for(const k in S.tales)if(S.tales[k].loading)delete S.tales[k];
+for(const k in S.conv){const c=S.conv[k];c.turns=c.turns.filter(t=>t.bot);c.turns.forEach(t=>{if(t.det&&t.det.loading)delete t.det})}
+render();
+}
+</script>
+</body>
+</html>
