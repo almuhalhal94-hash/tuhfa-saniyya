@@ -1,5 +1,6 @@
 import json,re
-exec(open('bank.py').read());exec(open('sira_old.py').read());exec(open('abubakr.py').read())
+# شغّله من جذر المستودع: python3 "السيرة/tools/build_data.py"
+exec(open('تطبيق-حياتي/tools/bank.py').read());exec(open('السيرة/tools/sira.py').read());exec(open('السيرة/tools/abubakr.py').read())
 q={c["id"]:c for c in json.load(open('/tmp/qj/package/dist/quran.json'))}
 AD=str.maketrans("0123456789","٠١٢٣٤٥٦٧٨٩")
 def fx(s):
