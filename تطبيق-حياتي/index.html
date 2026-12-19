@@ -9,7 +9,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;600&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root,[data-look=ivory]{color-scheme:light;--bg:#f6f2ea;--sf:#fffdf9;--sf2:#efe8da;--ink:#24211c;--soft:#6b6457;--line:#e6dece;--acc:#8a6a2e;--accInk:#fffdf9;--accSoft:#f1e7d2;--hd:"Amiri",serif;--hdw:700;--sh:0 1px 2px #3b2f1a0d,0 8px 24px -12px #3b2f1a26;--pat:#c9a45c;--hero:#2b251d;--heroInk:#f6efe0;--heroAcc:#d9b46a;--hs:33px}
-[data-look=night]{color-scheme:dark;--bg:#0e1726;--sf:#162236;--sf2:#1d2c44;--ink:#efe8da;--soft:#a9b2c2;--line:#25344d;--acc:#d6b36a;--accInk:#16202f;--accSoft:#2a3448;--hd:"Readex Pro",sans-serif;--hdw:600;--sh:0 10px 30px -14px #000a;--pat:#d6b36a;--hero:#1d2c44;--heroInk:#efe8da;--heroAcc:#d6b36a;--hs:27px}
+[data-look=night]{color-scheme:dark;--bg:#16294a;--sf:#21385f;--sf2:#2b4673;--ink:#ffffff;--soft:#d3ddeb;--line:#3a5a8c;--acc:#f0cd7d;--accInk:#16294a;--accSoft:#2f4d7d;--hd:"Readex Pro",sans-serif;--hdw:600;--sh:0 0 0 1px #3a5a8c;--pat:#16294a;--hero:#f0cd7d;--heroInk:#16294a;--heroAcc:#16294a;--hs:27px}
+[data-look=night] .hero span.go{color:#f0cd7d}
 [data-look=white]{color-scheme:light;--bg:#ffffff;--sf:#f5f5f3;--sf2:#ececea;--ink:#141414;--soft:#62625e;--line:#e7e7e4;--acc:#a4512f;--accInk:#ffffff;--accSoft:#f7ebe5;--hd:"Readex Pro",sans-serif;--hdw:600;--sh:none;--pat:#e8b49c;--hero:#171615;--heroInk:#ffffff;--heroAcc:#e8b49c;--hs:27px}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}
@@ -250,7 +251,7 @@ const group=a=>a.length?`<div class="stories">${a.join("")}</div>`:"";
 function home(){
  const pick6=[];for(let i=0;i<ALL.length&&pick6.length<10;i+=Math.ceil(ALL.length/10))pick6.push(ALL[i]);
  const L=S.set.look||"ivory";
- const looks=[["ivory","عاجي","#f6f2ea","#8a6a2e"],["night","ليلي","#0e1726","#d6b36a"],["white","أبيض","#ffffff","#a4512f"]];
+ const looks=[["ivory","عاجي","#f6f2ea","#8a6a2e"],["night","ليلي","#16294a","#f0cd7d"],["white","أبيض","#ffffff","#a4512f"]];
  return `<header class="bar"><div class="in"><span class="brand" style="flex:1">حياتي</span>${gear}</div></header>
  <div class="wrap"><div class="hello"><small>السلام عليكم</small><h1>وش اللي شاغل بالك اليوم؟</h1></div>
  <div class="looks" role="group" aria-label="شكل التطبيق">${looks.map(([k,n,b,a])=>`<button type="button" data-look="${k}" aria-pressed="${L===k}"><i style="background:linear-gradient(90deg,${a} 0 34%,${b} 34%);box-shadow:inset 0 0 0 1px #0002"></i>${n}</button>`).join("")}</div>
