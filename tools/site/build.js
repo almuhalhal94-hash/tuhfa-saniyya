@@ -245,6 +245,13 @@ async function main() {
   corpus.forEach((c, i) => (c.i = i));
   fs.writeFileSync(path.join(OUT, 'data', 'corpus.json'), '[\n' + corpus.map((c) => JSON.stringify(c)).join(',\n') + '\n]');
   copyDir(SRC, OUT);
+  // قسم السيرة: يُنسخ كما هو إن وُجد في المستودع (صفحة مستقلة ببياناتها)
+  const SIRA = path.join(ROOT, 'السيرة');
+  if (exists(path.join(SIRA, 'index.html'))) {
+    const sd = path.join(OUT, 'sira'); fs.mkdirSync(sd, { recursive: true });
+    for (const f of ['index.html', 'sira.json']) { const p = path.join(SIRA, f); if (exists(p)) fs.copyFileSync(p, path.join(sd, f)); }
+    console.log('قسم السيرة: نُسخ إلى sira/');
+  }
   fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
   console.log(`\nالموقع في ${rel(OUT) || OUT}: ${books.length} كتابًا، ${books.reduce((a, b) => a + b.lessons.length, 0)} درسًا، ${corpus.length} قطعة للبحث.`);
 }
