@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e2f27">
+<title>السيرة · التحفة السنية</title>
+<meta name="claude:search" content="قسم السيرة في مكتبة التحفة السنية: سير الأنبياء والصحابة والصحابيات والتابعين والتابعيات والصالحين بقالب ثابت (نشأته، إسلامه، مواقفه، وفاته وأثره) مع المصادر، وبحث فوري بالاسم.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0e2f27;--night2:#14402f;--gold:#c9a24a;--goldT:#8a6a1f;--goldSoft:#f3e7c7;--ivory:#f8f3e7;--paper:#fffdf7;--ink:#1f2622;--soft:#5b605a;--mute:#8b8f86;--line:#e5dcc7;--em:#155a45;--emSoft:#e4efe9;--sh:0 1px 2px #2a24120f,0 12px 30px -18px #2a241233;
+--fT:"Amiri",serif;--fR:"Noto Naskh Arabic",serif;--fU:"IBM Plex Sans Arabic",system-ui,sans-serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--ivory:#0b1f19;--paper:#11291f;--ink:#efe8d6;--soft:#c2c7bd;--mute:#8f9a91;--line:#21402f;--em:#7fcfaa;--emSoft:#173729;--goldT:#e0bf72;--goldSoft:#2a2a18;--sh:0 0 0 1px #21402f;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ivory);color:var(--ink);font:17px/1.9 var(--fU);-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
+.ico{width:22px;height:22px;flex:none}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes shimmer{to{background-position:-200% 0}}
+.hero{position:relative;background:var(--night);color:#f4ecd8;overflow:hidden;padding:calc(18px + env(safe-area-inset-top)) 0 30px}
+.hero::before{content:"";position:absolute;inset:0;opacity:.16;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M32 6l7 10 12-2-2 12 10 7-10 7 2 12-12-2-7 10-7-10-12 2 2-12-10-7 10-7-2-12 12 2z' fill='none' stroke='%23c9a24a' stroke-width='1.2'/%3E%3C/svg%3E");background-size:64px}
+.hero>*{position:relative}
+.in{max-width:1000px;margin:0 auto;padding:0 20px}
+.crumb{display:flex;align-items:center;gap:8px;font-size:14px;color:#cdbf98}
+.crumb a,.crumb button{color:#e6d4a0;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+.hero h1{margin:6px 0 2px;font:700 40px/1.55 var(--fT);color:#fff7e3}
+.hero p.sub{margin:0;color:#cdbf98;font-size:16px;line-height:1.8}
+.search{display:flex;align-items:center;gap:10px;background:#fffdf7;color:#1f2622;border-radius:16px;padding:0 16px;margin-top:20px;max-width:620px;box-shadow:0 10px 30px -14px #0008}
+.search svg{color:#8b8f86}
+.search input{flex:1;min-height:56px;border:0;background:none;font-size:17px;outline:none;color:#1f2622}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:16px 20px 4px;margin:0 auto;max-width:1000px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:42px;padding:0 16px;border-radius:999px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);font-size:15px;color:var(--soft);white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--night);color:#f4e3b0;box-shadow:none}
+.chips.d button[aria-pressed=true]{background:var(--goldSoft);color:var(--goldT);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.lbl{max-width:1000px;margin:10px auto 0;padding:0 20px;font-size:13px;color:var(--mute)}
+main{max-width:1000px;margin:0 auto;padding:0 20px 60px;animation:fade .3s ease both}
+.tab-h{display:flex;align-items:baseline;gap:12px;margin:30px 0 12px}
+.tab-h h2{margin:0;font:700 26px/1.6 var(--fT)}
+.tab-h span{color:var(--mute);font-size:14px}
+.tab-h::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:700px){.grid{grid-template-columns:1fr 1fr}}
+@media(min-width:1000px){.grid{grid-template-columns:1fr 1fr 1fr}}
+.pcard{display:flex;gap:14px;align-items:center;width:100%;text-align:start;background:var(--paper);border-radius:20px;padding:14px 16px;box-shadow:var(--sh);min-height:88px;transition:transform .15s}
+.pcard:active{transform:scale(.985)}
+.seal{position:relative;flex:none;width:56px;height:56px;display:grid;place-items:center}
+.seal svg{position:absolute;inset:0;width:56px;height:56px;color:var(--gold)}
+.seal b{position:relative;font:700 22px/1 var(--fT);color:var(--em)}
+.pcard .t{flex:1}
+.pcard .nm{display:block;font:700 20px/1.55 var(--fT)}
+.pcard .lq{display:block;color:var(--soft);font-size:14px;line-height:1.6}
+.empty,.err{text-align:center;background:var(--paper);border-radius:24px;padding:40px 20px;box-shadow:var(--sh);margin-top:24px}
+.empty .em,.err .em{width:80px;height:80px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:var(--emSoft);color:var(--em)}
+.err .em{background:#f6e2db;color:#a2412c}
+.empty h3,.err h3{margin:0 0 6px;font:700 22px/1.6 var(--fT)}.empty p,.err p{margin:0 0 16px;color:var(--soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:16px;background:var(--night);color:#f4e3b0;font-weight:600}
+.btn.s{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.skel{display:grid;gap:10px;margin-top:24px}.skel i{display:block;height:88px;border-radius:20px;background:linear-gradient(90deg,var(--paper),var(--line),var(--paper));background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+/* person */
+.ph{padding-bottom:34px}
+.ph .seal{width:76px;height:76px;margin:10px 0 6px}.ph .seal svg{width:76px;height:76px}.ph .seal b{font-size:30px;color:#f4e3b0}
+.ph h1{font-size:38px}
+.ph .lq{color:#e6d4a0;font-size:17px;margin:0}
+.ph .pill{display:inline-block;margin-top:12px;background:#ffffff1a;color:#f4e3b0;border-radius:999px;padding:2px 14px;font-size:14px}
+.doc{max-width:760px;margin:-18px auto 0;padding:0 16px 60px;position:relative;animation:fade .3s ease both}
+.paper{background:var(--paper);border-radius:26px;padding:26px 22px;box-shadow:var(--sh)}
+.sec+.sec{margin-top:28px;padding-top:26px;border-top:1px solid var(--line)}
+.sec h2{display:flex;align-items:center;gap:12px;margin:0 0 10px;font:700 24px/1.6 var(--fT);color:var(--em)}
+.sec h2 .n{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--goldSoft);color:var(--goldT);font:700 18px/1 var(--fT)}
+.sec p{margin:0;font:400 19px/2.15 var(--fR)}
+.mw{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.mw li{position:relative;padding-inline-start:22px;font:400 19px/2.15 var(--fR)}
+.mw li::before{content:"";position:absolute;inset-inline-start:2px;top:16px;width:8px;height:8px;transform:rotate(45deg);background:var(--gold)}
+.srcs{margin-top:18px;background:var(--goldSoft);border-radius:20px;padding:16px 18px}
+.srcs h3{margin:0 0 6px;font:700 18px/1.6 var(--fT);color:var(--goldT)}
+.srcs ul{margin:0;padding-inline-start:20px;font-size:15px;color:var(--soft)}
+.dtags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.dtags button{min-height:38px;padding:0 14px;border-radius:999px;background:var(--emSoft);color:var(--em);font-size:14px;font-weight:600}
+.nav2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.nav2 button{background:var(--paper);border-radius:18px;padding:12px 16px;box-shadow:var(--sh);text-align:start;min-height:64px}
+.nav2 small{display:block;color:var(--mute);font-size:13px}.nav2 b{font:700 17px/1.5 var(--fT)}
+.nav2 button:last-child{text-align:end}
+.note{font-size:13px;color:var(--mute);text-align:center;margin-top:26px;line-height:1.8}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><header class="hero"><div class="in"><h1>السيرة</h1></div></header><main><div class="skel"><i></i><i></i><i></i></div></main></div>
+<script>
+{
+const S=__SIRA__;
+const TB=[["anbiya","الأنبياء"],["sahaba","الصحابة"],["sahabiyat","الصحابيات"],["tabiun","التابعون"],["tabiyat","التابعيات"],["salihun","الصالحون"]];
+const DM=[["zawj","الزوجة والأسرة"],["awlad","الأولاد"],["mal","المال والعمل"],["ahl","الأهل والأقارب"],["ibada","العبادة والصلاة"],["tawba","الذنوب والتوبة"],["hatif","الهاتف والترفيه"],["humum","هموم الحياة"]];
+const tn=k=>(TB.find(x=>x[0]===k)||[,""])[1],dn=k=>(DM.find(x=>x[0]===k)||[,""])[1];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).replace(/[\u064B-\u0652\u0640\u0670]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي");
+const AR=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+const ic=(p,c="ico")=>`<svg class="${c}" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const OCT='<path d="M12 2.5l2.7 3.8 4.6-.7-.7 4.6 3.8 2.8-3.8 2.7.7 4.6-4.6-.7L12 21.5l-2.8-3.9-4.6.7.7-4.6L1.5 12l3.8-2.8-.7-4.6 4.6.7z"/>';
+const SEARCH='<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>';
+const seal=n=>`<span class="seal">${ic(OCT,"")}<b>${esc(n.replace(/^(الإمام |ال)/,"")[0])}</b></span>`;
+let st={t:"all",d:null,q:""};
+function route(){const h=decodeURIComponent((location.hash||"").replace(/^#(p=)?/,""))||new URLSearchParams(location.search).get("p")||"";return h}
+function list(){
+ const q=norm(st.q.trim());
+ const L=S.filter(p=>(st.t==="all"||p.t===st.t)&&(!st.d||p.d.includes(st.d))&&(!q||norm(p.n+" "+p.l).includes(q)));
+ let body;
+ if(!L.length)body=`<div class="empty"><div class="em">${ic(SEARCH)}</div><h3>ما لقينا سيرة بهذا الاسم</h3><p>جرّب اسماً آخر أو امسح الفلاتر.</p><button class="btn s" type="button" data-clear>امسح البحث والفلاتر</button></div>`;
+ else body=TB.map(([k,t])=>{const g=L.filter(p=>p.t===k);return g.length?`<div class="tab-h"><h2>${t}</h2><span>${AR(g.length)}</span></div><div class="grid">${g.map(p=>`<button class="pcard" type="button" data-p="${p.id}">${seal(p.n)}<span class="t"><span class="nm">${esc(p.n)}</span><span class="lq">${esc(p.l)}</span></span></button>`).join("")}</div>`:""}).join("");
+ return `<header class="hero"><div class="in"><nav class="crumb" aria-label="المسار"><span>التحفة السنية</span><span>›</span><span>السيرة</span></nav><h1>السيرة</h1><p class="sub">سِيَر الأنبياء والصحابة والتابعين والصالحين، بنص ثابت مراجَع ومصادر مكتوبة.</p>
+ <label class="search">${ic(SEARCH)}<input id="q" type="search" placeholder="ابحث بالاسم: أبو بكر، خديجة، أويس..." aria-label="ابحث بالاسم" value="${esc(st.q)}"></label></div></header>
+ <div class="chips" role="group" aria-label="الطبقات"><button type="button" data-t="all" aria-pressed="${st.t==="all"}">الكل</button>${TB.map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="${st.t===k}">${t}</button>`).join("")}</div>
+ <p class="lbl">مجالات الحياة</p><div class="chips d" role="group" aria-label="مجالات الحياة">${DM.map(([k,t])=>`<button type="button" data-d="${k}" aria-pressed="${st.d===k}">${t}</button>`).join("")}</div>
+ <main>${body}<p class="note">${AR(S.length)} سيرة، وتزيد تباعاً. النصوص ثابتة ومراجعة، والآيات تُذكر بمواضعها.</p></main>`}
+function person(id){
+ const p=S.find(x=>x.id===id);
+ if(!p)return `<header class="hero"><div class="in"><nav class="crumb"><button type="button" data-home>التحفة السنية › السيرة</button></nav><h1>السيرة</h1></div></header><main><div class="err"><div class="em">${ic('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>')}</div><h3>ما لقينا هذه السيرة</h3><p>الرابط قديم أو فيه خطأ. ارجع للفهرس وابحث بالاسم.</p><button class="btn" type="button" data-home>فهرس السيرة</button></div></main>`;
+ const same=S.filter(x=>x.t===p.t),i=same.indexOf(p),prev=same[i-1],next=same[i+1];
+ const H=[["١","نشأته",p.nasha],["٢",p.t==="anbiya"?"نبوته ودعوته":"إسلامه",p.islam]];
+ return `<header class="hero ph"><div class="in"><nav class="crumb"><button type="button" data-home>التحفة السنية › السيرة</button><span>›</span><span>${tn(p.t)}</span></nav>${seal(p.n)}<h1>${esc(p.n)}</h1><p class="lq">${esc(p.l)}</p><span class="pill">${tn(p.t)}</span></div></header>
+ <div class="doc"><article class="paper">
+ ${H.map(([n,h,t])=>`<section class="sec"><h2><span class="n">${n}</span>${h}</h2><p>${esc(t)}</p></section>`).join("")}
+ <section class="sec"><h2><span class="n">٣</span>مواقفه</h2><ul class="mw">${p.mw.map(m=>`<li>${esc(m)}</li>`).join("")}</ul></section>
+ <section class="sec"><h2><span class="n">٤</span>وفاته وأثره</h2><p>${esc(p.wafat)}</p></section>
+ <div class="srcs"><h3>المصادر</h3><ul>${p.src.map(s=>`<li>${esc(s)}</li>`).join("")}</ul></div>
+ <div class="dtags">${p.d.map(k=>`<button type="button" data-d2="${k}">${dn(k)}</button>`).join("")}</div></article>
+ <div class="nav2">${prev?`<button type="button" data-p="${prev.id}"><small>السابق</small><b>${esc(prev.n)}</b></button>`:"<span></span>"}${next?`<button type="button" data-p="${next.id}"><small>التالي</small><b>${esc(next.n)}</b></button>`:"<span></span>"}</div>
+ <p class="note">نص ثابت مراجَع. ارجع إلى المصادر المذكورة للاستزادة.</p></div>`}
+function render(){const id=route();document.getElementById("app").innerHTML=id?person(id):list();document.title=(id&&S.find(x=>x.id===id)?S.find(x=>x.id===id).n+" · ":"")+"السيرة · التحفة السنية"}
+const go=id=>{if(id)location.hash=id;else history.replaceState(null,"",location.pathname+location.search.replace(/[?&]p=[^&]*/,""));render();scrollTo(0,0)};
+addEventListener("hashchange",()=>{render();scrollTo(0,0)});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.p)go(d.p);else if(d.t){st.t=d.t;render()}else if(d.d){st.d=st.d===d.d?null:d.d;render()}else if(d.d2!=null){st.d=d.d2;st.t="all";go("")}else if(d.home!=null)go("");else if(d.clear!=null){st={t:"all",d:null,q:""};render()}});
+document.addEventListener("input",e=>{if(e.target.id==="q"){st.q=e.target.value;const p=e.target.selectionStart;render();const n=document.getElementById("q");n.focus();try{n.setSelectionRange(p,p)}catch(_){}}});
+render();
+}
+</script>
+</body>
+</html>
