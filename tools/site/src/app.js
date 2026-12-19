@@ -161,7 +161,7 @@ route(/^book-([a-z0-9]+)$/, async (key) => {
     <p class="src">${esc(b.src)}</p>
     <ul class="kpis"><li><b>${AR(b.nLessons)}</b>${b.nLessons > 10 ? 'درسًا' : 'دروس'}${b.hasComp ? ' + التقويم الشامل' : ''}</li><li><b>${AR(b.q)}</b>سؤال تقويم</li><li><b>${AR(b.ev)}</b>دليلًا وشاهدًا</li></ul>
     <div class="acts">${CAT.packageBase ? `<a class="btn gold" href="${pkgUrl(b)}" target="_blank" rel="noopener">${I('zip')} تنزيل الحقيبة كاملة${b.pkg.n ? ` <small>(${fmtSize(b.pkg.n)})</small>` : ''}</a>` : ''}<a class="btn ghost" href="#lesson-${key}-${b.lessons[0].no}">${I('read')} ابدأ القراءة</a></div>
-  </div>${b.cover ? `<div class="pic"><img src="${b.cover}" alt="الصورة التعريفية لكتاب ${esc(b.short)}"></div>` : `<div class="pic cv">${esc(b.short)}</div>`}</div></section>
+  </div>${b.cover ? `<div class="pic"><img loading="lazy" decoding="async" src="${b.cover}" alt="الصورة التعريفية لكتاب ${esc(b.short)}"></div>` : `<div class="pic cv">${esc(b.short)}</div>`}</div></section>
   <div class="wrap two" style="padding-top:28px">
     <div>
       <input class="filter" id="lf" placeholder="ابحث في عناوين دروس ${esc(b.short)}…" aria-label="تصفية الدروس">
