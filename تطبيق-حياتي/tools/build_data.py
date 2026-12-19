@@ -1,0 +1,43 @@
+import json,re
+exec(open('bank.py').read());exec(open('sira_old.py').read());exec(open('abubakr.py').read())
+q={c["id"]:c for c in json.load(open('/tmp/qj/package/dist/quran.json'))}
+AD=str.maketrans("0123456789","٠١٢٣٤٥٦٧٨٩")
+def fx(s):
+    s=re.sub(r"\((?:سورة )?([^()\d]+?) (\d+)\s*[-–]\s*(\d+)\)",r"(سورة \1، الآيات من \2 إلى \3)",s)
+    s=re.sub(r"(سورة [^()\d]+?) \((\d+)\s*[-–]\s*(\d+)\)",r"\1، الآيات من \2 إلى \3",s)
+    assert not re.search(r"\d\s*[-–]\s*\d",s),s
+    return s.translate(AD)
+ids={s['id'] for s in S}
+def ay(ref,ex=""):
+    s,a=map(int,ref.split(':'));txt=q[s]['verses'][a-1]['text'].replace('۞','').strip();full=True
+    if ex.startswith('w:'):
+        i,j=map(int,ex[2:].split('-'));w=txt.split();full=(i==1 and j==len(w));txt=' '.join(w[i-1:j])
+    else: assert not ex
+    return txt,fx(f"سورة {q[s]['name']}، {'الآية' if full else 'من الآية'} {a}")
+out=[]
+for e in B:
+    assert e['st']['p'] in ids,e['id']
+    ev=[]
+    for x in e['ev']:
+        if x[0]=='a': txt,r=ay(x[1],x[2]);ev.append({"t":"a","x":txt,"r":r})
+        else: ev.append({"t":"h","x":fx(x[1]),"r":fx(x[2])})
+    st={k:(fx(v) if k!='p' else v) for k,v in e['st'].items()}
+    out.append({"id":e['id'],"d":e['d'],"q":fx(e['q']),"k":e['k'],"a":fx(e['a']),"ev":ev,"st":st,"step":fx(e['step']),"warn":e.get('warn',False)})
+lx,lr=ay('13:28','w:7-11')
+# sira v2: Abu Bakr full, others pending
+def full(p):
+    sec=[]
+    for k,v in p['sec']:
+        if k=='events': sec.append([k,[[fx(a),fx(b)] for a,b in v]])
+        else: sec.append([k,[fx(x) for x in v]])
+    return {"id":p['id'],"n":p['n'],"l":fx(p['l']),"t":p['t'],"g":p['g'],"bm":p['bm'],"d":p['d'],"full":True,
+            "facts":[[a,fx(b),c] for a,b,c in p['facts']],"sec":sec,"src":[fx(x) for x in p['src']]}
+G={"sahabiyat":"f","tabiyat":"f"}
+SV=[]
+for s in S:
+    if s['id']==AB['id']: SV.append(full(AB))
+    else: SV.append({"id":s['id'],"n":s['n'],"l":fx(s['l']),"t":s['t'],"g":G.get(s['t'],"m"),"d":s['d'],"full":False})
+assert any(x['id']=='abubakr' for x in S)
+json.dump({"D":D,"B":out,"logo":{"x":lx,"r":lr},"S":[{"id":s["id"],"n":s["n"]} for s in S]},open('hayati_data.json','w'),ensure_ascii=False)
+json.dump(SV,open('sira.json','w'),ensure_ascii=False)
+print(len(out),'entries,',len(SV),'sira')
