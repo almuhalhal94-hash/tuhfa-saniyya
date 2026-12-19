@@ -1,6 +1,6 @@
 import json,re
 # شغّله من جذر المستودع: python3 "السيرة/tools/build_data.py"
-exec(open('تطبيق-حياتي/tools/bank.py').read());exec(open('السيرة/tools/sira.py').read());exec(open('السيرة/tools/abubakr.py').read())
+exec(open('تطبيق-حياتي/tools/bank.py').read());exec(open('السيرة/tools/sira.py').read());exec(open('السيرة/tools/abubakr.py').read());exec(open('السيرة/tools/umar.py').read())
 q={c["id"]:c for c in json.load(open('/tmp/qj/package/dist/quran.json'))}
 AD=str.maketrans("0123456789","٠١٢٣٤٥٦٧٨٩")
 def fx(s):
@@ -25,7 +25,7 @@ for e in B:
     st={k:(fx(v) if k!='p' else v) for k,v in e['st'].items()}
     out.append({"id":e['id'],"d":e['d'],"q":fx(e['q']),"k":e['k'],"a":fx(e['a']),"ev":ev,"st":st,"step":fx(e['step']),"warn":e.get('warn',False)})
 lx,lr=ay('13:28','w:7-11')
-# sira v2: Abu Bakr full, others pending
+# sira v2: full entries registered in FULLMAP, others pending
 def full(p):
     sec=[]
     for k,v in p['sec']:
@@ -35,10 +35,12 @@ def full(p):
             "facts":[[a,fx(b),c] for a,b,c in p['facts']],"sec":sec,"src":[fx(x) for x in p['src']]}
 G={"sahabiyat":"f","tabiyat":"f"}
 SV=[]
+FULLMAP={p['id']:p for p in (AB,UM)}
 for s in S:
-    if s['id']==AB['id']: SV.append(full(AB))
+    if s['id'] in FULLMAP: SV.append(full(FULLMAP[s['id']]))
     else: SV.append({"id":s['id'],"n":s['n'],"l":fx(s['l']),"t":s['t'],"g":G.get(s['t'],"m"),"d":s['d'],"full":False})
 assert any(x['id']=='abubakr' for x in S)
+assert any(x['id']=='umar' for x in S)
 json.dump({"D":D,"B":out,"logo":{"x":lx,"r":lr},"S":[{"id":s["id"],"n":s["n"]} for s in S]},open('hayati_data.json','w'),ensure_ascii=False)
 json.dump(SV,open('sira.json','w'),ensure_ascii=False)
 print(len(out),'entries,',len(SV),'sira')
