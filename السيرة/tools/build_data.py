@@ -1,6 +1,6 @@
 import json,re
 # شغّله من جذر المستودع: python3 "السيرة/tools/build_data.py"
-exec(open('تطبيق-حياتي/tools/bank.py').read());exec(open('السيرة/tools/sira.py').read());exec(open('السيرة/tools/abubakr.py').read());exec(open('السيرة/tools/umar.py').read());exec(open('السيرة/tools/uthman.py').read());exec(open('السيرة/tools/ali.py').read())
+exec(open('تطبيق-حياتي/tools/bank.py').read());exec(open('السيرة/tools/sira.py').read());exec(open('السيرة/tools/abubakr.py').read());exec(open('السيرة/tools/umar.py').read());exec(open('السيرة/tools/uthman.py').read());exec(open('السيرة/tools/ali.py').read());exec(open('السيرة/tools/bilal.py').read())
 q={c["id"]:c for c in json.load(open('/tmp/qj/package/dist/quran.json'))}
 AD=str.maketrans("0123456789","٠١٢٣٤٥٦٧٨٩")
 def fx(s):
@@ -35,7 +35,7 @@ def full(p):
             "facts":[[a,fx(b),c] for a,b,c in p['facts']],"sec":sec,"src":[fx(x) for x in p['src']]}
 G={"sahabiyat":"f","tabiyat":"f"}
 SV=[]
-FULLMAP={p['id']:p for p in (AB,UM,UT,AL)}
+FULLMAP={p['id']:p for p in (AB,UM,UT,AL,BL)}
 for s in S:
     if s['id'] in FULLMAP: SV.append(full(FULLMAP[s['id']]))
     else: SV.append({"id":s['id'],"n":s['n'],"l":fx(s['l']),"t":s['t'],"g":G.get(s['t'],"m"),"d":s['d'],"full":False})
