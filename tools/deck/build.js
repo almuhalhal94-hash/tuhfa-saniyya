@@ -636,7 +636,11 @@ async function build(lessonFile, outDir) {
       y += avail + 0.2;
     }
     if (sm.def) {
-      const n = T(runs(sm.def, { fontSize: 22, color: C.ink }, C.green), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 1.2, y: y + 0.3, w: 10.9, h: Math.min(avail - 0.4, 2.6), fill: { color: 'ffffff' }, line: { color: C.green, width: 2 }, align: 'center', margin: 0.3, lineSpacingMultiple: 1.25, shadow: shadow() });
+      const dRoom = Math.max(2.6, (sm.note ? 5.75 : 6.6) - (y + 0.3)), dTxt = sm.def.replace(/\*\*/g, '');
+      const dNeed = (p) => textH(dTxt, 10.3, p, 1.25) + 0.62;
+      let dPt = 22; while (dPt > 16 && dNeed(dPt) > dRoom) dPt--;
+      if (dNeed(dPt) > dRoom) console.warn('⚠ فيض محتمل في: ' + sm.title + ' (المعنى الإجمالي طويل)');
+      const n = T(runs(sm.def, { fontSize: dPt, color: C.ink }, C.green), { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 1.2, y: y + 0.3, w: 10.9, h: Math.min(dRoom, Math.max(Math.min(avail - 0.4, 2.6), dNeed(dPt))), fill: { color: 'ffffff' }, line: { color: C.green, width: 2 }, align: 'center', margin: 0.3, lineSpacingMultiple: 1.25, shadow: shadow() });
       step(fx([n], 'zoom'));
     }
     if (sm.note) {
@@ -651,7 +655,6 @@ async function build(lessonFile, outDir) {
   for (const ex of L.examples) {
     const kind = ex.quran ? 'quran' : ex.hadith ? 'hadith' : 'poem';
     const kindLabel = BK.ex[kind];
-    frame('example', kindLabel, sn('sum'), BK.chip.ex);
     let img, ref;
     if (kind === 'quran') {
       const a = ayah(ex.quran, ex.words);
@@ -666,35 +669,64 @@ async function build(lessonFile, outDir) {
     }
     const scale = Math.min(1.35, 1.45 / img.h, 10.9 / img.w); // لا يتجاوز العرض موضع الأيقونة
     const iw = img.w * scale, ih = img.h * scale;
-    const plate = S(pres.shapes.ROUNDED_RECTANGLE, { x: 0.52, y: 1.28, w: 12.3, h: ih + 0.62, rectRadius: 0.14, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 } });
-    const pic = I({ path: img.path, x: (W - iw) / 2, y: 1.33, w: iw, h: ih, altText: ex.quran ? ayah(ex.quran, ex.words).text : (ex.hadith || ex.poem.join(' ')) });
-    const ic = I({ data: ICON[kind], x: 12.25, y: 1.36, w: 0.4, h: 0.4 });
     const rfTxt = `${ref}${ex.tag ? '  —  ' + ex.tag : ex.shahid ? '  —  الشاهد: ' + ex.shahid : ''}`;
-    const rf = T(rfTxt, { x: 0.7, y: 1.33 + ih + 0.02, w: 11.95, h: 0.5, fontSize: rfTxt.length > 135 ? 11 : rfTxt.length > 110 ? 12.5 : 14, fit: 'shrink', color: C.gold, bold: true, align: 'center' });
-    void plate; void ic;
-    step([...fx([pic], 'fade'), ...fx([rf], 'fade', 300)], { auto: true });
-    // noteBelow (كتب التفسير): الجدول أولًا ثم «المعنى» أسفل الشريحة
+    const head = (cont) => {
+      frame('example', kindLabel + (cont ? ' (تابع)' : ''), sn('sum'), BK.chip.ex);
+      S(pres.shapes.ROUNDED_RECTANGLE, { x: 0.52, y: 1.28, w: 12.3, h: ih + 0.62, rectRadius: 0.14, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 } });
+      const pic = I({ path: img.path, x: (W - iw) / 2, y: 1.33, w: iw, h: ih, altText: ex.quran ? ayah(ex.quran, ex.words).text : (ex.hadith || ex.poem.join(' ')) });
+      I({ data: ICON[kind], x: 12.25, y: 1.36, w: 0.4, h: 0.4 });
+      const rf = T(rfTxt, { x: 0.7, y: 1.33 + ih + 0.02, w: 11.95, h: 0.5, fontSize: rfTxt.length > 135 ? 11 : rfTxt.length > 110 ? 12.5 : 14, fit: 'shrink', color: C.gold, bold: true, align: 'center' });
+      step([...fx([pic], 'fade'), ...fx([rf], 'fade', 300)], { auto: true });
+    };
     const below = BK.noteBelow && ex.note && ex.rows && ex.rows.length;
-    const noteH = below ? Math.min(1.6, textH(ex.note.replace(/\*\*/g, ''), 11.4, 19, 1.3, 0.58) + 0.12) : 0;
-    if (ex.note && !below) {
-      const y = 1.28 + ih + 0.62 + 0.35;
-      const nb = T([{ text: (BK.noteLbl || 'وجه الدلالة') + ':  ', options: { bold: true, color: C.gold, fontSize: 24 } }, ...runs(ex.note, { fontSize: 24, color: C.ink }, C.green)],
-        { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.14, x: 1.0, y, w: 11.33, h: Math.min(2.4, 6.6 - y), fill: { color: 'ffffff' }, line: { color: C.green, width: 2 }, align: 'center', margin: 0.3, lineSpacingMultiple: 1.2, shadow: shadow() });
-      step(fx([nb], 'zoom'));
+    const noteTxt = ex.note ? ex.note.replace(/\*\*/g, '') : '';
+    const noteH = below ? Math.min(2.4, textH(noteTxt, 11.4, 19, 1.3, 0.58) + 0.12) : 0;
+    if (below && textH(noteTxt, 11.4, 19, 1.3, 0.58) + 0.12 > 2.4) console.warn('⚠ فيض محتمل في «المعنى»: ' + (ex.quran || ex.src || ''));
+    const noteBox = (y, h) => T([{ text: (BK.noteLbl || 'وجه الدلالة') + ':  ', options: { bold: true, color: C.gold, fontSize: 20 } }, ...runs(ex.note, { fontSize: 19, color: C.ink }, C.green)],
+      { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 0.52, y, w: 12.3, h, fill: { color: 'fff7e0' }, line: { color: C.goldL, width: 1.5 }, margin: [0.06, 0.25, 0.06, 0.25], lineSpacingMultiple: 1.05 });
+    if (!(ex.rows && ex.rows.length)) {
+      head(false);
+      if (ex.note) {
+        const y = 1.28 + ih + 0.62 + 0.35;
+        const nb = T([{ text: (BK.noteLbl || 'وجه الدلالة') + ':  ', options: { bold: true, color: C.gold, fontSize: 24 } }, ...runs(ex.note, { fontSize: 24, color: C.ink }, C.green)],
+          { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.14, x: 1.0, y, w: 11.33, h: Math.min(2.4, 6.6 - y), fill: { color: 'ffffff' }, line: { color: C.green, width: 2 }, align: 'center', margin: 0.3, lineSpacingMultiple: 1.2, shadow: shadow() });
+        step(fx([nb], 'zoom'));
+      }
+      continue;
     }
-    if (ex.rows && ex.rows.length) {
+    const colW = [2.0, 2.35, 7.75], xs = [12.82 - 2.0, 12.82 - 2.0 - 0.05 - 2.35, 0.52];
+    const hdr = BK.rowsHdr || ['الكلمة', 'نوعها ودليله', 'إعرابها'];
+    const hh = 0.42, y0 = 1.28 + ih + 0.62 + 0.22 + hh + 0.05;
+    const rowH = (r, p) => Math.max(p * 2.1 / 72, textH(r[2], colW[2] - 0.3, p, 1.3), textH(r[1], colW[1] - 0.15, p - 1, 1.3), textH(r[0].replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g, ''), colW[0] - 0.1, p + 3, 1.25));
+    const need = (rs, p) => rs.reduce((s, r) => s + rowH(r, p) + 0.05, 0);
+    const MINP = 15;
+    const fitPt = (rs, withNote) => { const av = 6.68 - y0 - (withNote ? noteH + 0.12 : 0); for (let p = 24; p >= MINP; p--) if (need(rs, p) <= av) return p; return 0; };
+    // التقسيم: الصفوف على شرائح متتابعة (تتكرر الآية)، و«المعنى» في آخرها
+    const pages = [];
+    let rest = ex.rows.slice();
+    while (rest.length) {
+      if (fitPt(rest, below)) { pages.push({ rows: rest, note: below }); rest = []; break; }
+      let k = rest.length - 1;
+      while (k > 1 && !fitPt(rest.slice(0, k), false)) k--;
+      if (k === rest.length - 1 && fitPt(rest, false) && below) { pages.push({ rows: rest, note: false }); rest = []; break; }
+      if (!fitPt(rest.slice(0, k), false)) { console.warn('⚠ فيض محتمل في جدول: ' + (ex.quran || ex.src || '')); k = Math.max(1, k); }
+      pages.push({ rows: rest.slice(0, k), note: false }); rest = rest.slice(k);
+    }
+    if (below && !pages[pages.length - 1].note) pages.push({ rows: [], note: true });
+    pages.forEach((pg, pi) => {
+      head(pi > 0);
+      if (!pg.rows.length) { // «المعنى» وحده تحت الآية
+        const y = 1.28 + ih + 0.62 + 0.35;
+        const nb = T([{ text: (BK.noteLbl || 'وجه الدلالة') + ':  ', options: { bold: true, color: C.gold, fontSize: 24 } }, ...runs(ex.note, { fontSize: 23, color: C.ink }, C.green)],
+          { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.14, x: 0.8, y, w: 11.73, h: 6.5 - y, fill: { color: 'ffffff' }, line: { color: C.green, width: 2 }, align: 'center', valign: 'middle', margin: 0.3, lineSpacingMultiple: 1.2, shadow: shadow() });
+        step(fx([nb], 'zoom'));
+        return;
+      }
       let y = 1.28 + ih + 0.62 + 0.22;
-      const colW = [2.0, 2.35, 7.75], xs = [12.82 - 2.0, 12.82 - 2.0 - 0.05 - 2.35, 0.52];
-      const hdr = BK.rowsHdr || ['الكلمة', 'نوعها ودليله', 'إعرابها'];
-      const hh = 0.42;
       hdr.forEach((t, k) => T(t, { shape: pres.shapes.RECTANGLE, x: xs[k], y, w: colW[k], h: hh, fill: { color: C.dark }, color: C.cream, fontSize: 15, bold: true, align: 'center', margin: 0 }));
       y += hh + 0.05;
-      const avail = 6.68 - y - (below ? noteH + 0.12 : 0);
-      let pt = 24;
-      const rowH = (r, p) => Math.max(p * 2.1 / 72, textH(r[2], colW[2] - 0.3, p, 1.3), textH(r[1], colW[1] - 0.15, p - 1, 1.3));
-      const need = (p) => ex.rows.reduce((s, r) => s + rowH(r, p) + 0.05, 0);
-      while (pt > 14 && need(pt) > avail) pt--;
-      ex.rows.forEach((r, i) => {
+      const pt = fitPt(pg.rows, pg.note) || MINP;
+      pg.rows.forEach((r, i) => {
         const rh = rowH(r, pt);
         const fill = i % 2 ? 'f4f8f5' : 'ffffff';
         const a = T(r[0], { shape: pres.shapes.RECTANGLE, x: xs[0], y, w: colW[0], h: rh, fill: { color: 'e9f4ee' }, line: { color: 'cfe0d6', width: 0.75 }, fontFace: 'Amiri', fontSize: pt + 3, bold: true, color: C.dark, align: 'center', margin: 0.04 });
@@ -703,12 +735,12 @@ async function build(lessonFile, outDir) {
         step(fx([a, b, c], 'wipe', 0, 120));
         y += rh + 0.05;
       });
-      if (below) {
-        const nb = T([{ text: (BK.noteLbl || 'وجه الدلالة') + ':  ', options: { bold: true, color: C.gold, fontSize: 20 } }, ...runs(ex.note, { fontSize: 19, color: C.ink }, C.green)],
-          { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 0.52, y: 6.68 - noteH, w: 12.3, h: noteH, fill: { color: 'fff7e0' }, line: { color: C.goldL, width: 1.5 }, margin: [0.06, 0.25, 0.06, 0.25], lineSpacingMultiple: 1.05 });
-        step(fx([nb], 'up'));
+      if (pg.note) step(fx([noteBox(6.68 - noteH, noteH)], 'up'));
+      else if (ex.note && !below && pi === pages.length - 1) {
+        const ny = y + 0.15;
+        step(fx([noteBox(ny, Math.max(0.6, 6.68 - ny))], 'up'));
       }
-    }
+    });
   }
 
   // كتب التفسير: فوائد الآيات وبلاغتها بعد تفسيرها
