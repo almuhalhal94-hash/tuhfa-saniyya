@@ -36,6 +36,8 @@ const BOOKS = {
     sec: { matn: ['اقرأ نص الكتاب', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الشواهد', 'كلمات موزونة من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   sarf: { hadithLead: '', name: 'الصرف التعليمي والتطبيق في القرآن الكريم', short: 'الصرف التعليمي', dir: 'الصرف-التعليمي', lessons: 'sarf', subject: 'في علم الصرف', unit: 'درسًا', noteLbl: 'وجه التطبيق',
     sec: { matn: ['اقرأ نص الكتاب', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل التطبيق', 'كلمات موزونة من القرآن الكريم'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
+  muharrar: { name: 'التفسير المحرر للقرآن الكريم', short: 'التفسير المحرر', dir: 'التفسير-المحرر', lessons: 'muharrar', subject: 'في التفسير', unit: 'درسًا', noteLbl: 'المعنى',
+    sec: { matn: ['اقرأ الآيات', ''], sum: ['افهم', 'التفسير'], ex: ['تأمّل الآيات', 'تفسير الآيات آيةً آية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['اختبر فهمك', 'أسئلة واضحة على التفسير'] } },
   mawarith: { hadithLead: '', name: 'مباحث في علم المواريث', short: 'علم المواريث', dir: 'مباحث-في-علم-المواريث', lessons: 'mawarith', subject: 'في علم الفرائض', unit: 'درسًا', noteLbl: 'وجه الدلالة', masalaLbl: 'مسألة',
     sec: { matn: ['اقرأ نص الكتاب', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], masail: ['مسائل محلولة', 'تطبيق القواعد على مسائل'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   imriti: { hadithLead: '', name: 'نظم الورقات في أصول الفقه', short: 'نظم الورقات', dir: 'نظم-الورقات', lessons: 'imriti', subject: 'في أصول الفقه', unit: 'درسًا', noteLbl: 'وجه الدلالة',
@@ -68,7 +70,7 @@ function plan(L) {
   return {
     no: L.no, title: L.title, part: L.part, label: L.label || `الدرس ${AR(L.no)}`, comprehensive: L.comprehensive,
     goals: lite ? lite.goals : L.goals || (L.summary || []).map((s) => strip(s.title)),
-    matn: L.matn || [], hawamish: L.hawamish || [], nazm: L.nazm, nazmFrom: L.nazmFrom || 1, nazmNotes: L.nazmNotes || [], masail: L.masail || [], sections: lite ? lite.sections : (L.summary || []), examples, legend, map: L.map || (L.maps && (L.maps[0].map || L.maps[0])), maps: L.maps ? L.maps.map((m) => m.map || m) : (L.map ? [L.map] : []), quiz,
+    matn: L.matn || [], ayat: L.ayat || [], hawamish: L.hawamish || [], nazm: L.nazm, nazmFrom: L.nazmFrom || 1, nazmNotes: L.nazmNotes || [], masail: L.masail || [], sections: lite ? lite.sections : [...(L.summary || []), ...(L.sumAfter || [])], examples, legend, map: L.map || (L.maps && (L.maps[0].map || L.maps[0])), maps: L.maps ? L.maps.map((m) => m.map || m) : (L.map ? [L.map] : []), quiz,
   };
 }
 const KIND = (t) => (/^فعل/.test(t) ? 'v' : /^(حرف|جار ومجرور)/.test(t) ? 'h' : 'n');
@@ -80,7 +82,7 @@ const notesOf = (s) => (s.note ? [].concat(s.note) : []);
 function sectionList(P) {
   const list = [];
   if (BKC.mapFirst && P.map) list.push('map');
-  if (P.matn.length || P.nazm) list.push('matn');
+  if (P.matn.length || P.nazm || P.ayat.length) list.push('matn');
   if (P.sections.length) list.push('sum');
   if (P.examples.length) list.push('ex');
   if (P.masail.length) list.push('masail');
@@ -106,7 +108,8 @@ function htmlBody(P, solved) {
 
   sectionList(P).forEach((key, i) => {
     const n = i + 1;
-    if (key === 'matn') sec(n, key, P.nazm ? `<div class="matn nazm">${P.nazm.map((b, j) => `<div class="bt"><i>${AR(P.nazmFrom + j)}</i><span>${esc(b[0])}</span><span>${esc(b[1])}</span></div>`).join('')}</div>`
+    if (key === 'matn' && P.ayat.length) sec(n, key, `<div class="matn ayat">${P.ayat.map((sp) => { const a = ayah(sp.ref, sp.words); return `<span class="q">${a.text} ﴿${AR(sp.ref.split(':')[1])}﴾</span>`; }).join(' ')}</div>`, 'keep');
+    else if (key === 'matn') sec(n, key, P.nazm ? `<div class="matn nazm">${P.nazm.map((b, j) => `<div class="bt"><i>${AR(P.nazmFrom + j)}</i><span>${esc(b[0])}</span><span>${esc(b[1])}</span></div>`).join('')}</div>`
       + (P.nazmNotes.length ? `<div class="hm">${P.nazmNotes.map((x) => `<p>(${AR(x.b)}) ${esc(x.t)}</p>`).join('')}</div>` : '')
       : `<div class="matn">${P.matn.map((p) => `<p>${md(p).replace(/\n/g, "<br>")}</p>`).join('')}${P.hawamish.length ? `<div class="hw">${P.hawamish.map((h) => `<p>${esc(h)}</p>`).join('')}</div>` : ''}</div>`, 'keep');
     if (key === 'sum') sec(n, key, P.sections.map((s) => {
@@ -129,9 +132,9 @@ function htmlBody(P, solved) {
       else if (e.hadith) head = `<span class="hd">${HLEAD}«${esc(e.hadith)}»</span><span class="ref">${esc(e.src)}</span>`;
       else head = `<span class="bayt"><span>${esc(e.poem[0])}</span><span>${esc(e.poem[1])}</span></span><span class="ref">${esc(e.poet)}</span>`;
       if (!e.rows) return `<div class="ex"><div class="why">${esc(e.shahid)}</div>${head}<p class="dl"><b>${BKC.noteLbl || 'وجه الدلالة'}:</b> ${md(e.note)}</p></div>`;
-      return `<div class="ex">${e.shahid ? `<div class="why">الشاهد: ${esc(e.shahid)}</div>` : ''}${head}<div class="words">${e.rows.map((r) =>
+      return `<div class="ex">${e.tag ? `<div class="why">${esc(e.tag)}</div>` : e.shahid ? `<div class="why">الشاهد: ${esc(e.shahid)}</div>` : ''}${head}<div class="words">${e.rows.map((r) =>
         `<span class="w w${KIND(r[1])}"><b>${esc(r[0])}</b><small>${esc(r[1])}</small></span>`).join('')}</div>
-        <div class="irb">${e.rows.map((r) => `<p><b>${esc(r[0])}:</b> ${md(r[2])}</p>`).join('')}</div></div>`;
+        <div class="irb">${e.rows.map((r) => `<p><b>${esc(r[0])}:</b> ${BKC.lessons === 'muharrar' ? `<i>${esc(r[1])}</i>؛ ` : ''}${md(r[2])}</p>`).join('')}</div>${e.note && BKC.lessons === 'muharrar' ? `<p class="dl"><b>${BKC.noteLbl}:</b> ${md(e.note)}</p>` : ''}</div>`;
     }).join('')}</div>`);
     if (key === 'masail') sec(n, key, `<div class="exs">${P.masail.map((m, j) => {
       if (m.cols) return `<div class="ms"><p class="mq"><span class="mn">مسألة ${AR(j + 1)}</span>${md(m.q)}</p><table class="mt"><thead><tr>${m.cols.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${m.rows.concat(m.total ? [m.total] : []).map((r, k) =>
@@ -350,10 +353,10 @@ function docxBody(P, solved, img) {
     { keepNext: true, before: 120, after: 120, border: { bottom: B('#e9b44c', 6) } }));
   };
   const ayahP = (spec, size = 18) => {
-    const a = ayah(spec.ref, spec.words), im = img[`${spec.ref}|${spec.words || ''}`];
+    const a = ayah(spec.ref, spec.words), im = img[`${spec.ref}|${spec.words || ''}${spec.n ? '|n' : ''}`];
     const k = Math.min(1, 640 / im.w); // عرض أقصى ~ ١٧ سم
-    return [Pp([new D.ImageRun({ type: 'png', data: im.data, transformation: { width: Math.round(im.w * k), height: Math.round(im.h * k) }, altText: { title: 'آية', description: a.text, name: 'ayah' } })], { center: true, after: 0, keepNext: true }),
-      Pp([R(`[${a.label}]`, { size: 8.5, bold: true, color: '#a8741a' })], { center: true, after: 80, keepNext: true })];
+    return [Pp([new D.ImageRun({ type: 'png', data: im.data, transformation: { width: Math.round(im.w * k), height: Math.round(im.h * k) }, altText: { title: 'آية', description: a.text, name: 'ayah' } })], { center: true, after: spec.n ? 40 : 0, keepNext: !spec.n }),
+      ...(spec.n ? [] : [Pp([R(`[${a.label}]`, { size: 8.5, bold: true, color: '#a8741a' })], { center: true, after: 80, keepNext: true })])];
   };
 
   sectionList(P).forEach((key, i) => {
@@ -366,6 +369,9 @@ function docxBody(P, solved, img) {
         ...[0, 1].map((c) => cell([Pp([R(b[c], { font: FN.amiri, bold: true, size: 13.5, color: '#053524' })], { center: true, after: 0 })], { w: ws[c + 1], mt: 30, mb: 30 })),
       ] })), ws, { borders: { ...NOBORDERS, top: B('#ecdcb0', 8), bottom: B('#ecdcb0', 8), left: B('#ecdcb0', 8), right: B('#b8862b', 30), insideHorizontal: B('#eadfbe', 4, D.BorderStyle.DASHED) } }));
       P.nazmNotes.forEach((x, k) => body.push(Pp([R(`(${AR(x.b)}) ${x.t}`, { size: 8.5, color: '#6b5b3e' })], { after: 0, before: k ? 0 : 60 })));
+      body.push(gap());
+    } else if (key === 'matn' && P.ayat.length) {
+      P.ayat.forEach((sp) => body.push(...ayahP({ ref: sp.ref, words: sp.words, n: 1 })));
       body.push(gap());
     } else if (key === 'matn') {
       body.push(box([...P.matn.map((p) => Pp(MR(p, { font: FN.amiri, size: 14 }, '#0a6e4b'), { both: true, after: 60, line: 400 })),
@@ -415,7 +421,7 @@ function docxBody(P, solved, img) {
       if (notes.length) { body.push(box(notes.map((x, j) => Pp([...(j ? [] : [R(` ${s.noteTitle || 'انتبه'} `, { bold: true, size: 9.5, color: '#ffffff', bg: '#c0392b' }), R('  ')]), ...MR(x, { size: 10.3 })], { after: 20 })), { bg: '#fdf3dc', mt: 80, mb: 80 })); body.push(gap(60)); }
     });
     if (key === 'ex') P.examples.forEach((e) => {
-      const kids = !e.shahid ? [] : [Pp([R(` ${e.rows ? 'الشاهد: ' : ''}${e.shahid} `, { bold: true, size: 9, color: '#0a6e4b', bg: '#eef7f2' })], { after: 40, keepNext: true })];
+      const kids = !(e.tag || e.shahid) ? [] : [Pp([R(` ${e.tag || ((e.rows ? 'الشاهد: ' : '') + e.shahid)} `, { bold: true, size: 9, color: '#0a6e4b', bg: '#eef7f2' })], { after: 40, keepNext: true })];
       if (e.quran) kids.push(...ayahP({ ref: e.quran, words: e.words }));
       else if (e.hadith) kids.push(Pp([R(`${HLEAD}«${e.hadith}»`, { font: FN.amiri, bold: true, size: 15, color: '#053524' })], { center: true, after: 0, keepNext: true }), Pp([R(e.src, { size: 8.5, bold: true, color: '#a8741a' })], { center: true, keepNext: true }));
       else kids.push(Pp([R(e.poem[0], { font: FN.amiri, bold: true, size: 14, color: '#053524' }), R('     ***     ', { color: '#b8862b', size: 10 }), R(e.poem[1], { font: FN.amiri, bold: true, size: 14, color: '#053524' })], { center: true, after: 0, keepNext: true }), Pp([R(e.poet, { size: 8.5, bold: true, color: '#a8741a' })], { center: true, keepNext: true }));
@@ -562,15 +568,16 @@ const docx = (P, solved, img) => makeDoc([docxBody(P, solved, img)], `${P.label}
 async function ayahImages(browser, P) {
   const specs = [];
   P.examples.forEach((e) => e.quran && specs.push({ ref: e.quran, words: e.words }));
+  P.ayat.forEach((sp) => specs.push({ ref: sp.ref, words: sp.words, n: 1 }));
   P.quiz.forEach((q) => { if (q.ayah) specs.push(q.ayah); (q.items || []).forEach((it) => it.ayah && specs.push(it.ayah)); });
   const page = await browser.newPage({ deviceScaleFactor: 3 });
   await page.setContent(`<html><head><style>${FONTS} body{margin:0} #t{display:inline-block;font-family:Hafs;font-size:24px;line-height:1.75;color:#053524;padding:0 4px;direction:rtl;max-width:640px;text-align:center}</style></head><body><span id="t"></span></body></html>`);
   await page.evaluate(() => document.fonts.ready);
   const out = {};
   for (const s of specs) {
-    const key = `${s.ref}|${s.words || ''}`;
+    const key = `${s.ref}|${s.words || ''}${s.n ? '|n' : ''}`;
     if (out[key]) continue;
-    const t = `﴿${ayah(s.ref, s.words).text}﴾`;
+    const t = s.n ? `${ayah(s.ref, s.words).text} ﴿${AR(s.ref.split(":")[1])}﴾` : `﴿${ayah(s.ref, s.words).text}﴾`;
     await page.evaluate((t) => { document.getElementById('t').textContent = t; return document.fonts.ready; }, t);
     const el = await page.$('#t'), bb = await el.boundingBox();
     out[key] = { data: await el.screenshot({ omitBackground: true }), w: Math.ceil(bb.width), h: Math.ceil(bb.height) };

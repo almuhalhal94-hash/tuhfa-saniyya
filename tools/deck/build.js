@@ -130,6 +130,14 @@ const BOOKS = {
     ex: { quran: 'التطبيق في القرآن الكريم', hadith: 'من الحديث النبوي', poem: 'من الشعر العربي' },
     noteLbl: 'وجه التطبيق', rowsHdr: ['الكلمة', 'وزنها', 'بيانه'],
   },
+  muharrar: {
+    name: 'التفسير المحرر للقرآن الكريم', author: 'القسم العلمي بمؤسسة الدرر السنية، بمراجعة الشيخ د. خالد السبت والشيخ د. أحمد سعد الخطيب', short: 'التفسير المحرر', dir: 'التفسير-المحرر',
+    // التشجير قبل التقويم (الترتيب المعتمد للكتب الجديدة)؛ «المتن» هنا هو الآيات نفسها (L.ayat) بخط مصحف المدينة
+    sec: { matn: 'الآيات', sum: 'التفسير', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'التفسير', ex: 'تفسير الآيات', quiz: 'اختبر فهمك' },
+    ex: { quran: 'تفسير الآية', hadith: 'من السنة النبوية', poem: 'من الشعر العربي' },
+    noteLbl: 'المعنى', rowsHdr: ['الكلمة', 'معناها', 'بيانها'], noteBelow: true,
+  },
   mawarith: {
     name: 'مباحث في علم المواريث', author: 'للدكتور مصطفى مسلم، أستاذ التفسير وعلوم القرآن سابقًا بجامعة الشارقة', short: 'علم المواريث', dir: 'مباحث-في-علم-المواريث',
     // التشجير قبل التقويم (الترتيب المعتمد للمتون الجديدة)
@@ -451,7 +459,31 @@ async function build(lessonFile, outDir) {
   // ===== ٣) نص المتن =====
   if (!L.comprehensive) {
   section('matn');
-  if (L.nazm) {
+  if (L.ayat) {
+    // كتب التفسير: الآيات بالرسم العثماني من quran-json، كل آية صورة بخط مصحف المدينة مع رقمها، مجمّعة في شرائح
+    const ims = [];
+    for (const sp of L.ayat) {
+      const a = ayah(sp.ref, sp.words);
+      const img = await assets.text(`${a.text} ﴿${AR(a.no)}﴾`, { size: 40, color: '#053524', maxW: 11.4, lh: 2.05 });
+      ims.push({ img, a });
+    }
+    const room = 5.05, groups = [];
+    let g = [], used = 0;
+    for (const it of ims) { const h = it.img.h; if (g.length && used + h > room) { groups.push(g); g = []; used = 0; } g.push(it); used += h + 0.08; }
+    if (g.length) groups.push(g);
+    const sura = ims[0].a.sura;
+    groups.forEach((g, gi) => {
+      frame('matn', `سورة ${sura}${groups.length > 1 ? ` (${AR(gi + 1)} من ${AR(groups.length)})` : ''}`, sn('matn'), BK.sec.matn);
+      S(pres.shapes.ROUNDED_RECTANGLE, { x: 0.52, y: 1.32, w: 12.3, h: 5.4, rectRadius: 0.15, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 }, shadow: shadow() });
+      const tot = g.reduce((s, it) => s + it.img.h + 0.08, 0), sc = Math.min(1, 5.1 / tot);
+      let y = 1.32 + (5.4 - tot * sc) / 2;
+      g.forEach(({ img, a }) => {
+        const w = img.w * sc, h = img.h * sc;
+        step(fx([I({ path: img.path, x: (W - w) / 2, y, w, h, altText: a.text })], 'wipe'));
+        y += h + 0.08 * sc;
+      });
+    });
+  } else if (L.nazm) {
     // المنظومة: كل بيت صف، الصدر يمينًا والعجز يسارًا، والرقم في دائرة
     const per = L.nazm.length <= 7 ? L.nazm.length : Math.ceil(L.nazm.length / Math.ceil(L.nazm.length / 7));
     const groups = [];
@@ -548,7 +580,7 @@ async function build(lessonFile, outDir) {
   // ===== ٤) الملخص والشواهد =====
   if (!L.comprehensive) {
   section('sum');
-  for (const sm of L.summary) {
+  const renderSum = (sm) => {
     frame('content', sm.title, sn('sum'), sm.madhab ? 'أقوال المذاهب' : BK.chip.sum, sm.calc);
     let y = 1.32;
     if (sm.lead) {
@@ -612,7 +644,8 @@ async function build(lessonFile, outDir) {
         { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.1, x: 0.52, y: 6.62 - 0.82, w: 12.3, h: 0.82, fill: { color: 'fff7e0' }, line: { color: C.goldL, width: 1 }, margin: [0.05, 0.2, 0.05, 0.2] });
       step(fx([nt], 'up'));
     }
-  }
+  };
+  for (const sm of L.summary) renderSum(sm);
 
   // الشواهد المعربة
   for (const ex of L.examples) {
@@ -636,11 +669,14 @@ async function build(lessonFile, outDir) {
     const plate = S(pres.shapes.ROUNDED_RECTANGLE, { x: 0.52, y: 1.28, w: 12.3, h: ih + 0.62, rectRadius: 0.14, fill: { color: 'fffaf0' }, line: { color: C.goldL, width: 1.5 } });
     const pic = I({ path: img.path, x: (W - iw) / 2, y: 1.33, w: iw, h: ih, altText: ex.quran ? ayah(ex.quran, ex.words).text : (ex.hadith || ex.poem.join(' ')) });
     const ic = I({ data: ICON[kind], x: 12.25, y: 1.36, w: 0.4, h: 0.4 });
-    const rfTxt = `${ref}${ex.shahid ? '  —  الشاهد: ' + ex.shahid : ''}`;
+    const rfTxt = `${ref}${ex.tag ? '  —  ' + ex.tag : ex.shahid ? '  —  الشاهد: ' + ex.shahid : ''}`;
     const rf = T(rfTxt, { x: 0.7, y: 1.33 + ih + 0.02, w: 11.95, h: 0.5, fontSize: rfTxt.length > 135 ? 11 : rfTxt.length > 110 ? 12.5 : 14, fit: 'shrink', color: C.gold, bold: true, align: 'center' });
     void plate; void ic;
     step([...fx([pic], 'fade'), ...fx([rf], 'fade', 300)], { auto: true });
-    if (ex.note) {
+    // noteBelow (كتب التفسير): الجدول أولًا ثم «المعنى» أسفل الشريحة
+    const below = BK.noteBelow && ex.note && ex.rows && ex.rows.length;
+    const noteH = below ? Math.min(1.6, textH(ex.note.replace(/\*\*/g, ''), 11.4, 19, 1.3, 0.58) + 0.12) : 0;
+    if (ex.note && !below) {
       const y = 1.28 + ih + 0.62 + 0.35;
       const nb = T([{ text: (BK.noteLbl || 'وجه الدلالة') + ':  ', options: { bold: true, color: C.gold, fontSize: 24 } }, ...runs(ex.note, { fontSize: 24, color: C.ink }, C.green)],
         { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.14, x: 1.0, y, w: 11.33, h: Math.min(2.4, 6.6 - y), fill: { color: 'ffffff' }, line: { color: C.green, width: 2 }, align: 'center', margin: 0.3, lineSpacingMultiple: 1.2, shadow: shadow() });
@@ -653,7 +689,7 @@ async function build(lessonFile, outDir) {
       const hh = 0.42;
       hdr.forEach((t, k) => T(t, { shape: pres.shapes.RECTANGLE, x: xs[k], y, w: colW[k], h: hh, fill: { color: C.dark }, color: C.cream, fontSize: 15, bold: true, align: 'center', margin: 0 }));
       y += hh + 0.05;
-      const avail = 6.68 - y;
+      const avail = 6.68 - y - (below ? noteH + 0.12 : 0);
       let pt = 24;
       const rowH = (r, p) => Math.max(p * 2.1 / 72, textH(r[2], colW[2] - 0.3, p, 1.3), textH(r[1], colW[1] - 0.15, p - 1, 1.3));
       const need = (p) => ex.rows.reduce((s, r) => s + rowH(r, p) + 0.05, 0);
@@ -667,9 +703,16 @@ async function build(lessonFile, outDir) {
         step(fx([a, b, c], 'wipe', 0, 120));
         y += rh + 0.05;
       });
+      if (below) {
+        const nb = T([{ text: (BK.noteLbl || 'وجه الدلالة') + ':  ', options: { bold: true, color: C.gold, fontSize: 20 } }, ...runs(ex.note, { fontSize: 19, color: C.ink }, C.green)],
+          { shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: 0.12, x: 0.52, y: 6.68 - noteH, w: 12.3, h: noteH, fill: { color: 'fff7e0' }, line: { color: C.goldL, width: 1.5 }, margin: [0.06, 0.25, 0.06, 0.25], lineSpacingMultiple: 1.05 });
+        step(fx([nb], 'up'));
+      }
     }
   }
 
+  // كتب التفسير: فوائد الآيات وبلاغتها بعد تفسيرها
+  for (const sm of (L.sumAfter || [])) renderSum(sm);
   }
 
   if (!BK.mapFirst) mapSection();

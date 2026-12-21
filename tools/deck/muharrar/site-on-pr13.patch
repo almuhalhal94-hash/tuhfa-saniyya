@@ -1,0 +1,72 @@
+diff --git a/tools/site/build.js b/tools/site/build.js
+index 7517813..e43dda5 100644
+--- a/tools/site/build.js
++++ b/tools/site/build.js
+@@ -38,7 +38,7 @@ const BLD = extractObject(path.join(DECK, 'build.js'), 'BOOKS');
+ const EXTRA = CONFIG.books || {};
+ 
+ // ترتيب الفنون في الصفحة الرئيسة
+-const FAN_ORDER = ['العقيدة', 'الأذكار', 'الفقه', 'الفرائض', 'أصول الفقه', 'مصطلح الحديث', 'التجويد', 'اللغة'];
++const FAN_ORDER = ['التفسير', 'العقيدة', 'الأذكار', 'الفقه', 'الفرائض', 'أصول الفقه', 'مصطلح الحديث', 'التجويد', 'اللغة'];
+ // علوم اللغة يجمعها فن واحد «اللغة»، وفروعه تظهر شارةً على الكتاب وتصفيةً فرعية (بطلب الشيخ 2026-12-14).
+ const BRANCH = { 'النحو': 'اللغة', 'الصرف': 'اللغة', 'البلاغة': 'اللغة', 'متن اللغة': 'اللغة' };
+ const BR_ORDER = ['النحو', 'الصرف', 'البلاغة', 'متن اللغة'];
+@@ -94,10 +94,12 @@ function resolveAyat(x) {
+ 
+ function normLesson(L, key) {
+   const out = { no: L.no, title: L.title, part: L.part || '', comp: !!L.comprehensive, label: L.label || '', goals: L.goals || [] };
+-  if (L.nazm) out.matn = { kind: 'nazm', from: L.nazmFrom || 1, lines: L.nazm, notes: (L.nazmNotes || []).map((n) => ({ b: n.b, t: n.t })) };
++  // كتب التفسير: «المتن» هو الآيات نفسها بالرسم العثماني مع أرقامها
++  if (L.ayat) out.matn = { kind: 'ayat', lines: L.ayat.map((sp) => { const a = ayah(sp.ref, sp.words); return a ? `${a.text} ﴿${AR(Number(sp.ref.split(':')[1]))}﴾` : ''; }) };
++  else if (L.nazm) out.matn = { kind: 'nazm', from: L.nazmFrom || 1, lines: L.nazm, notes: (L.nazmNotes || []).map((n) => ({ b: n.b, t: n.t })) };
+   else if (L.matn) out.matn = { kind: L.qa ? 'qa' : 'prose', lines: L.matn };
+   if (L.hawamish) out.hawamish = L.hawamish;
+-  if (L.summary) out.summary = L.summary.map((s) => ({ title: s.title, lead: s.lead, def: s.def, madhab: !!s.madhab, items: s.cards || s.rows || [], note: s.note, noteTitle: s.noteTitle }));
++  if (L.summary) out.summary = [...L.summary, ...(L.sumAfter || [])].map((s) => ({ title: s.title, lead: s.lead, def: s.def, madhab: !!s.madhab, items: s.cards || s.rows || [], note: s.note, noteTitle: s.noteTitle }));
+   if (L.examples) out.examples = L.examples.map((e) => {
+     const o = { shahid: e.shahid, note: e.note, rows: e.rows };
+     if (e.quran) { const a = ayah(e.quran, e.words); Object.assign(o, { kind: 'quran', text: a ? a.text : '', ref: a ? a.ref : e.quran }); }
+diff --git a/tools/site/src/app.css b/tools/site/src/app.css
+index 5430d0f..db824de 100644
+--- a/tools/site/src/app.css
++++ b/tools/site/src/app.css
+@@ -432,3 +432,5 @@ a.hit:focus-visible{outline:3px solid var(--au)}
+ .tq.is-ok{border-inline-start:4px solid #2e9a62}
+ .tq.is-bad{border-inline-start:4px solid #c4493b}
+ @media(max-width:600px){.tsticky{top:96px;flex-wrap:wrap}.tsticky #tprog{white-space:normal}}
++
++.matn .ayat{font-family:var(--qr);font-size:26px;line-height:2.4;text-align:justify;color:var(--gd);margin:0}
+diff --git a/tools/site/src/app.js b/tools/site/src/app.js
+index 9856de8..7923dca 100644
+--- a/tools/site/src/app.js
++++ b/tools/site/src/app.js
+@@ -247,9 +247,10 @@ route(/^lesson-([a-z0-9]+)-(\d+)$/, async (key, no) => {
+   if (L.matn) {
+     let h;
+     if (L.matn.kind === 'nazm') h = L.matn.lines.map((ln, k) => `<div class="bayt" id="m-${k}"><span class="bn">${AR(L.matn.from + k)}</span>${(Array.isArray(ln) ? ln : [ln, '']).map((s) => `<span>${md(s)}</span>`).join('')}</div>`).join('') + (L.matn.notes && L.matn.notes.length ? `<div class="notes">${L.matn.notes.map((n) => `<div>البيت ${AR(n.b)}: ${md(n.t)}</div>`).join('')}</div>` : '');
++    else if (L.matn.kind === 'ayat') h = `<p class="ayat">${L.matn.lines.map((p, k) => `<span id="m-${k}">${esc(p)}</span>`).join(' ')}</p>`;
+     else h = L.matn.lines.map((p, k) => `<p id="m-${k}"${L.matn.kind === 'qa' && /^\*\*س/.test(p) ? ' class="qa-q"' : ''}>${md(p)}</p>`).join('');
+     if (L.hawamish && L.hawamish.length) h += `<div class="notes">${L.hawamish.map((x) => `<div>${md(x)}</div>`).join('')}</div>`;
+-    S.push(['matn', L.matn.kind === 'nazm' ? 'نص المنظومة' : L.matn.kind === 'qa' ? 'نص الكتاب' : 'نص المتن', 'matn', `<div class="card matn">${h}</div>`]);
++    S.push(['matn', L.matn.kind === 'nazm' ? 'نص المنظومة' : L.matn.kind === 'ayat' ? 'الآيات' : L.matn.kind === 'qa' ? 'نص الكتاب' : 'نص المتن', 'matn', `<div class="card matn">${h}</div>`]);
+   }
+   if (L.summary && L.summary.length) S.push(['sum', 'الشرح', 'sum', `<div class="sum">${L.summary.map((s, k) => `<div class="card sblock" id="u-${k}"><h3>${md(s.title)}</h3>${s.lead ? `<p class="ld">${md(s.lead)}</p>` : ''}${s.def ? `<div class="def">${md(s.def)}</div>` : ''}${s.items.length ? `<ul class="items${s.madhab ? ' mad' : ''}">${s.items.map((it) => `<li><b class="h">${md(it.h)}</b>${md(it.p)}</li>`).join('')}</ul>` : ''}${s.note ? `<div class="note">${s.noteTitle ? `<b class="nt">${md(s.noteTitle)}: </b>` : ''}${md(s.note)}</div>` : ''}</div>`).join('')}</div>`]);
+   if (L.examples && L.examples.length) S.push(['ev', 'الأدلة والشواهد', 'ev', L.examples.map((e, k) => `<div class="ev ${e.kind}" id="e-${k}">${e.shahid ? `<span class="sh">${md(e.shahid)}</span>` : ''}<div class="txt">${e.kind === 'quran' ? `﴿${esc(e.text)}﴾` : e.kind === 'poem' ? (Array.isArray(e.text) ? e.text.map(esc).join(' &nbsp;…&nbsp; ') : esc(e.text)) : `«${esc(e.text)}»`}</div><div class="ref">${e.kind === 'quran' ? 'سورة ' : ''}${esc(Array.isArray(e.ref) ? e.ref.join('، ') : e.ref || '')}</div>${e.note ? `<p style="margin:6px 0 0">${md(e.note)}</p>` : ''}${e.rows ? tableHTML(['الكلمة', 'الشاهد', 'الإعراب'].slice(0, e.rows[0].length), e.rows) : ''}</div>`).join('')]);
+@@ -362,7 +363,7 @@ function atoms(L) {
+   (L.quiz || []).forEach((q, qi) => {
+     const base = { l: L.no, lt: L.title, comp: !!L.comp };
+     if (q.type === 'mcq' && q.opts) out.push({ ...base, id: `${L.no}.${qi}`, kind: 'mcq', q: q.q, ayah: q.ayah, opts: q.opts, a: q.a, why: q.why });
+-    else if (q.type === 'tf' && q.items) q.items.forEach((it, k) => out.push({ ...base, id: `${L.no}.${qi}.${k}`, kind: 'tf', q: it.s, ok: !!it.ok, fix: it.fix, ayah: q.ayah }));
++    else if (q.type === 'tf' && q.items) q.items.forEach((it, k) => out.push({ ...base, id: `${L.no}.${qi}.${k}`, kind: 'tf', q: it.s, ok: !!it.ok, fix: it.fix, why: it.why, ayah: q.ayah }));
+     else if (q.slots) q.slots.forEach((s, k) => out.push({ ...base, id: `${L.no}.${qi}.${k}`, kind: 'self', lead: q.q, q: s.label, a: s.a, ayah: q.ayah }));
+     else if (q.items) q.items.forEach((it, k) => out.push({ ...base, id: `${L.no}.${qi}.${k}`, kind: 'self', lead: q.q, q: it.ask || it.s || '', a: it.a || '', ayah: it.ayah || q.ayah }));
+   });
+@@ -448,7 +449,7 @@ function runTest(b, key, qs) {
+       if (res[i] !== null) return; res[i] = ok;
+       $$('.opt', c).forEach((o) => { o.disabled = true; if (!o.classList.contains('self') && o.dataset.ok === '1') o.classList.add('ok'); });
+       if (btn.classList.contains('self')) btn.classList.add(ok ? 'ok' : 'bad'); else if (!ok) btn.classList.add('bad');
+-      const fb = x.kind === 'mcq' ? (x.why ? md(x.why) : '') : x.kind === 'tf' ? (!x.ok && x.fix ? `الصواب: ${md(x.fix)}` : '') : '';
++      const fb = x.kind === 'mcq' ? (x.why ? md(x.why) : '') : x.kind === 'tf' ? (!x.ok && x.fix ? `الصواب: ${md(x.fix)}` : x.why ? md(x.why) : '') : '';
+       $('.tfb', c).innerHTML = x.kind === 'self' ? `<b class="${ok ? 'good' : 'nope'}">${ok ? 'أحسنت' : 'راجعه في الدرس'}</b>` : `<b class="${ok ? 'good' : 'nope'}">${ok ? 'أحسنت' : 'الجواب الصحيح مُعلَّم بالأخضر'}</b>${fb ? `<span>${fb}</span>` : ''}`;
+       c.classList.add(ok ? 'is-ok' : 'is-bad'); prog();
+     };
