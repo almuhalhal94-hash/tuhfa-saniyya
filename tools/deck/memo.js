@@ -38,6 +38,8 @@ const BOOKS = {
     sec: { matn: ['اقرأ نص الكتاب', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل التطبيق', 'كلمات موزونة من القرآن الكريم'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   muharrar: { name: 'التفسير المحرر للقرآن الكريم', short: 'التفسير المحرر', dir: 'التفسير-المحرر', lessons: 'muharrar', subject: 'في التفسير', unit: 'درسًا', noteLbl: 'المعنى',
     sec: { matn: ['اقرأ الآيات', ''], sum: ['افهم', 'التفسير'], ex: ['تأمّل الآيات', 'تفسير الآيات آيةً آية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['اختبر فهمك', 'أسئلة واضحة على التفسير'] } },
+  muharrar2: { name: 'التفسير المحرر للقرآن الكريم: سورة آل عمران', short: 'التفسير المحرر - آل عمران', dir: 'التفسير-المحرر-آل-عمران', lessons: 'muharrar2', subject: 'في التفسير', unit: 'درسًا', noteLbl: 'المعنى',
+    sec: { matn: ['اقرأ الآيات', ''], sum: ['افهم', 'التفسير'], ex: ['تأمّل الآيات', 'تفسير الآيات آيةً آية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['اختبر فهمك', 'أسئلة واضحة على التفسير'] } },
   majalis: { name: 'مجالس التفسير: سورة الفاتحة وسورة البقرة', short: 'مجالس التفسير', dir: 'مجالس-التفسير', lessons: 'majalis', subject: 'في التفسير', unit: 'مجلسًا', noteLbl: 'المعنى',
     sec: { matn: ['اقرأ الآيات', ''], sum: ['افهم', 'التفسير'], ex: ['تأمّل الآيات', 'تفسير الآيات آيةً آية'], map: ['التشجير', 'المجلس في نظرة واحدة'], quiz: ['اختبر فهمك', 'أسئلة واضحة على التفسير'] } },
   mawarith: { hadithLead: '', name: 'مباحث في علم المواريث', short: 'علم المواريث', dir: 'مباحث-في-علم-المواريث', lessons: 'mawarith', subject: 'في علم الفرائض', unit: 'درسًا', noteLbl: 'وجه الدلالة', masalaLbl: 'مسألة',
@@ -136,7 +138,7 @@ function htmlBody(P, solved) {
       if (!e.rows) return `<div class="ex"><div class="why">${esc(e.shahid)}</div>${head}<p class="dl"><b>${BKC.noteLbl || 'وجه الدلالة'}:</b> ${md(e.note)}</p></div>`;
       return `<div class="ex">${e.tag ? `<div class="why">${esc(e.tag)}</div>` : e.shahid ? `<div class="why">الشاهد: ${esc(e.shahid)}</div>` : ''}${head}<div class="words">${e.rows.map((r) =>
         `<span class="w w${KIND(r[1])}"><b>${esc(r[0])}</b><small>${esc(r[1])}</small></span>`).join('')}</div>
-        <div class="irb">${e.rows.map((r) => `<p><b>${esc(r[0])}:</b> ${['muharrar', 'majalis'].includes(BKC.lessons) ? `<i>${esc(r[1])}</i>؛ ` : ''}${md(r[2])}</p>`).join('')}</div>${e.note && ['muharrar', 'majalis'].includes(BKC.lessons) ? `<p class="dl"><b>${BKC.noteLbl}:</b> ${md(e.note)}</p>` : ''}</div>`;
+        <div class="irb">${e.rows.map((r) => `<p><b>${esc(r[0])}:</b> ${/^(muharrar|majalis)/.test(BKC.lessons) ? `<i>${esc(r[1])}</i>؛ ` : ''}${md(r[2])}</p>`).join('')}</div>${e.note && /^(muharrar|majalis)/.test(BKC.lessons) ? `<p class="dl"><b>${BKC.noteLbl}:</b> ${md(e.note)}</p>` : ''}</div>`;
     }).join('')}</div>`);
     if (key === 'masail') sec(n, key, `<div class="exs">${P.masail.map((m, j) => {
       if (m.cols) return `<div class="ms"><p class="mq"><span class="mn">مسألة ${AR(j + 1)}</span>${md(m.q)}</p><table class="mt"><thead><tr>${m.cols.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${m.rows.concat(m.total ? [m.total] : []).map((r, k) =>
