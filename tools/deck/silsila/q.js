@@ -22,6 +22,6 @@ function q(ref, a, b) {
   return '﴿' + words(ref).slice(i - 1, j).join(' ').replace(/[ۖ-ۜ]+$/, '') + '﴾';
 }
 // العزو: at('39:3') ← [الزمر: ٣]
-const at = (ref) => { const [s, v] = ref.split(':'); return `[${QURAN[s - 1].name}: ${v.split('-').map(AR).join('-')}]`; };
+const at = (ref) => { const [s, v] = ref.split(':'); return `[${QURAN[s - 1].name.replace('الانسان', 'الإنسان')}: ${v.split('-').map(AR).join('-')}]`; };
 const qa = (ref, a, b) => `${q(ref, a, b)} ${at(ref)}`;
 module.exports = { q, qa, at, w, AR };
