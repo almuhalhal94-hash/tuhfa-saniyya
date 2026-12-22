@@ -161,7 +161,7 @@ function solve(h){
   const sum=G.reduce((s,x)=>x.frac?add(s,x.frac):s,ZERO),R=sub(ONE,sum);
   const hd=2*c("FB")+c("FS")+2*c("PB")+c("PS");
   const onlySister=(c("FS")+c("PS")===1)&&!c("FB")&&!c("PB");
-  if(c("H")&&c("M")&&onlySister&&G.length===2){
+  if(c("H")&&c("M")&&onlySister&&G.length===2&&G.some(x=>x.keys[0]==="M"&&x.frac&&cmp(x.frac,Q(1,3))===0)){
    flags.akd=1;const sk=c("FS")?"FS":"PS";
    G[0].frac=Q(1,3);G[0].label="½ ثم عالت";G[1].frac=Q(2,9);G[1].label="⅓ ثم عالت";
    g(["GF"],Q(8,27),"⅙ ثم قاسم الأخت","الأكدرية: تعول من 6 إلى 9، ثم يُجمع نصيب الجد والأخت ويُقسم بينهما للذكر مثل حظ الأنثيين");
@@ -197,12 +197,12 @@ function solve(h){
  let sumF=G.reduce((s,x)=>x.frac&&!(x===top&&!x.plus)?add(s,x.frac):s,ZERO);
  let R=sub(ONE,sumF);
  if(top){
-  if(R.n>0){top.frac=top.plus?add(top.frac,R):R}
+  if(R.n>0){if(top.plus)top.fd=top.frac.d;top.frac=top.plus?add(top.frac,R):R}
   else if(top.plus){}
   else{G.splice(G.indexOf(top),1);top.keys.forEach(k=>excl(k,"استغراق الفروض للتركة؛ فلم يبقَ للعاصب شيء"))}
  }
  // أصل المسألة قبل العول والرد
- let asl=G.reduce((a,x)=>lcm(a,x.frac.d),1);
+ let asl=G.reduce((a,x)=>lcm(lcm(a,x.frac.d),x.fd||1),1);
  const total=G.reduce((s,x)=>add(s,x.frac),ZERO);
  let awl=null,radd=null;
  if(cmp(total,ONE)>0){awl=total.n*asl/total.d;flags.awl=1;G.forEach(x=>x.frac=dv(x.frac,total))}
@@ -219,7 +219,7 @@ function solve(h){
  // التصحيح
  const mixd=x=>x.mf&&x.keys.some(k=>SX[k]==="m")&&x.keys.some(k=>SX[k]==="f");
  const W=x=>x.keys.reduce((s,k)=>s+c(k)*(mixd(x)&&SX[k]==="m"?2:1),0);
- let base=G.reduce((a,x)=>lcm(a,x.frac.d),1);
+ let base=G.reduce((a,x)=>lcm(lcm(a,x.frac.d),flags.radd?1:(x.fd||1)),1);
  if(onlyAsaba)asl=W(G[0]);
  let fin=G.reduce((a,x)=>{const w=W(x),s=x.frac.n*a/x.frac.d;return a*(w/gcd(s,w))},base);
  if(onlyAsaba)fin=lcm(fin,asl);
