@@ -1,4 +1,5 @@
 import { buildIndex, search, snippet, pickContext, hlRanges, norm } from './search-core.js';
+import { sheetHTML, fitSheets } from './tree-sheet.js';
 {
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -158,6 +159,7 @@ route(/^$/, async () => {
         <div class="card step"><span class="n">${I('pdf')}</span><div><h3>وزّع المذكرة</h3><p>مذكرة الطالب لكل درس بصيغ PDF وWord وPowerPoint، غير محلولة للطلاب ومحلولة للمعلم، ومجمّعة في كتاب واحد للطباعة.</p></div></div>
         <div class="card step"><span class="n">${I('zip')}</span><div><h3>نزّل الحقيبة كاملة</h3><p>كل كتاب في ملف مضغوط واحد بعروضه ومذكراته وفهرسه، يُحدَّث تلقائيًّا كلما أُضيف إليه جديد.</p></div></div>
       </div>
+      ${B.some((b) => b.maps) ? `<div class="card step" style="margin-top:16px"><span class="n">${I('map')}</span><div><h3>قسم التشجير</h3><p>تشجير الدروس وحده في أوراق جاهزة للطباعة: لكل درس ملف PDF، ولكل كتاب ملف واحد يجمع تشجيره كله. <a href="#maps">افتح قسم التشجير</a></p></div></div>` : ''}
       ${CAT.calc ? `<div class="card step" style="margin-top:16px"><span class="n">${I('calc')}</span><div><h3>حاسبة المواريث التعليمية</h3><p>أدخل الورثة فتظهر المسألة محلولة خطوة خطوة: الفروض والتعصيب والحجب والتأصيل والعول والرد، على طريقة الدروس. <a href="#calc">افتح الحاسبة</a></p></div></div>` : ''}
     </section>
   </div>`;
@@ -188,7 +190,7 @@ route(/^book-([a-z0-9]+)$/, async (key) => {
     ${b.author ? `<p class="by">${esc(b.author)}</p>` : ''}
     <p class="src">${esc(b.src)}</p>
     <ul class="kpis"><li><b>${AR(b.nLessons)}</b>${b.nLessons > 10 ? 'درسًا' : 'دروس'}${b.hasComp ? ' + التقويم الشامل' : ''}</li><li><b>${AR(b.q)}</b>سؤال تقويم</li><li><b>${AR(b.ev)}</b>دليلًا وشاهدًا</li></ul>
-    <div class="acts">${CAT.packageBase ? `<a class="btn gold" href="${pkgUrl(b)}" target="_blank" rel="noopener">${I('zip')} تنزيل الحقيبة كاملة${b.pkg.n ? ` <small>(${fmtSize(b.pkg.n)})</small>` : ''}</a>` : ''}${b.q ? `<a class="btn gold" href="#test-${key}">${I('quiz')} اختبر نفسك</a>` : ''}<a class="btn ghost" href="#notes-${key}">${I('matn')} أوراق الملاحظات</a><a class="btn ghost" href="#lesson-${key}-${b.lessons[0].no}">${I('read')} ابدأ القراءة</a></div>
+    <div class="acts">${CAT.packageBase ? `<a class="btn gold" href="${pkgUrl(b)}" target="_blank" rel="noopener">${I('zip')} تنزيل الحقيبة كاملة${b.pkg.n ? ` <small>(${fmtSize(b.pkg.n)})</small>` : ''}</a>` : ''}${b.q ? `<a class="btn gold" href="#test-${key}">${I('quiz')} اختبر نفسك</a>` : ''}${b.maps ? `<a class="btn ghost" href="#maps-${key}">${I('map')} التشجير للطباعة</a>` : ''}<a class="btn ghost" href="#notes-${key}">${I('matn')} أوراق الملاحظات</a><a class="btn ghost" href="#lesson-${key}-${b.lessons[0].no}">${I('read')} ابدأ القراءة</a></div>
   </div>${b.cover ? `<div class="pic"><img src="${b.cover}" alt="الصورة التعريفية لكتاب ${esc(b.short)}"></div>` : `<div class="pic cv">${esc(b.short)}</div>`}</div></section>
   <div class="wrap two" style="padding-top:28px">
     <div>
@@ -200,13 +202,13 @@ route(/^book-([a-z0-9]+)$/, async (key) => {
     </div>
     <aside class="side" style="display:grid;gap:16px">
       <div class="card pkg"><h3>الحقيبة كاملة</h3><p>العروض التفاعلية، والمذكرات بكل صيغها، والفهرس — في ملف واحد.</p>${CAT.packageBase ? `<a class="btn gold" style="width:100%" href="${pkgUrl(b)}" target="_blank" rel="noopener">${I('dl')} تنزيل ${b.pkg.n ? fmtSize(b.pkg.n) : 'الحقيبة'}</a>` : `<span class="btn gold" style="width:100%;opacity:.75;cursor:default">تُتاح للتنزيل عند إطلاق الموقع</span>`}</div>
-      ${b.extras.length ? `<div class="card"><h3>ملفات الكتاب</h3><ul class="files">${b.extras.map((f) => fileLink(f)).join('')}</ul></div>` : ''}
+      ${b.extras.length || (b.maps && b.maps.all) ? `<div class="card"><h3>ملفات الكتاب</h3><ul class="files">${b.maps && b.maps.all ? fileLink(b.maps.all) : ''}${b.extras.map((f) => fileLink(f)).join('')}</ul></div>` : ''}
       <div class="card"><h3>للعرض في الفصل</h3><p class="small" style="margin:0">العروض تعمل على PowerPoint في الحاسب. ثبّت خطوط العروض مرة واحدة على جهاز العرض؛ وهي في مجلد «خطوط» داخل حقيبة التحفة السنية.</p></div>
     </aside>
   </div>`;
   $$('[data-more]').forEach((bt) => bt.onclick = async () => {
     const ul = bt.closest('.les').querySelector('.more'); const open = ul.hidden;
-    if (open && !ul.children.length) { const L = await lesson(key, +bt.dataset.more); ul.innerHTML = (L.files.deck ? fileLink(L.files.deck) : '') + L.files.memo.map((m) => fileLink(m)).join(''); }
+    if (open && !ul.children.length) { const L = await lesson(key, +bt.dataset.more); ul.innerHTML = (L.files.deck ? fileLink(L.files.deck) : '') + (L.files.map ? fileLink(L.files.map) : '') + L.files.memo.map((m) => fileLink(m)).join(''); }
     ul.hidden = !open; bt.setAttribute('aria-expanded', String(open)); bt.textContent = open ? 'إخفاء' : 'كل الملفات';
   });
   $('#lf').oninput = (e) => { const v = e.target.value.trim(); $$('.les').forEach((li) => li.hidden = !!v && !li.dataset.t.includes(v)); };
@@ -255,10 +257,10 @@ route(/^lesson-([a-z0-9]+)-(\d+)$/, async (key, no) => {
   if (L.summary && L.summary.length) S.push(['sum', 'الشرح', 'sum', `<div class="sum">${L.summary.map((s, k) => `<div class="card sblock" id="u-${k}"><h3>${md(s.title)}</h3>${s.lead ? `<p class="ld">${md(s.lead)}</p>` : ''}${s.def ? `<div class="def">${md(s.def)}</div>` : ''}${s.items.length ? `<ul class="items${s.madhab ? ' mad' : ''}">${s.items.map((it) => `<li><b class="h">${md(it.h)}</b>${md(it.p)}</li>`).join('')}</ul>` : ''}${s.note ? `<div class="note">${s.noteTitle ? `<b class="nt">${md(s.noteTitle)}: </b>` : ''}${md(s.note)}</div>` : ''}</div>`).join('')}</div>`]);
   if (L.examples && L.examples.length) S.push(['ev', 'الأدلة والشواهد', 'ev', L.examples.map((e, k) => `<div class="ev ${e.kind}" id="e-${k}">${e.shahid ? `<span class="sh">${md(e.shahid)}</span>` : ''}<div class="txt">${e.kind === 'quran' ? `﴿${esc(e.text)}﴾` : e.kind === 'poem' ? (Array.isArray(e.text) ? e.text.map(esc).join(' &nbsp;…&nbsp; ') : esc(e.text)) : `«${esc(e.text)}»`}</div><div class="ref">${e.kind === 'quran' ? 'سورة ' : ''}${esc(Array.isArray(e.ref) ? e.ref.join('، ') : e.ref || '')}</div>${e.note ? `<p style="margin:6px 0 0">${md(e.note)}</p>` : ''}${e.rows ? tableHTML(['الكلمة', 'الشاهد', 'الإعراب'].slice(0, e.rows[0].length), e.rows) : ''}</div>`).join('')]);
   if (L.masail && L.masail.length) S.push(['masail', 'مسائل محلولة', 'table', `<div class="qz">${L.masail.map(masalaHTML).join('')}</div>`]);
-  if (L.maps && L.maps.length) S.push(['map', 'التشجير', 'map', L.maps.map((m, k) => `<div class="card" id="mp-${k}" style="margin-bottom:14px">${L.maps.length > 1 ? `<p class="maptitle">${esc(m.title)}</p>` : ''}<ul class="tree">${treeHTML(m.node)}</ul></div>`).join('')]);
+  if (L.maps && L.maps.length) S.push(['map', 'التشجير', 'map', (L.files.map ? `<div class="toggle"><a class="btn sm gold" href="${url(L.files.map.p)}" target="_blank" rel="noopener">${I('pdf')} التشجير للطباعة <small>(${fmtSize(L.files.map.n)})</small></a><a class="btn sm ghost" href="#maps-${key}">${I('map')} تشجير كل الدروس</a></div>` : '') + L.maps.map((m, k) => `<div class="card" id="mp-${k}" style="margin-bottom:14px">${L.maps.length > 1 ? `<p class="maptitle">${esc(m.title)}</p>` : ''}<ul class="tree">${treeHTML(m.node)}</ul></div>`).join('')]);
   if (L.quiz && L.quiz.length) S.push(['quiz', L.comp ? 'التقويم الشامل' : 'التقويم', 'quiz', `<div class="toggle"><button type="button" class="btn sm ghost" id="revealAll">${I('eye')} إظهار كل الإجابات</button><a class="btn sm gold" href="#test-${key}-${L.no}">${I('quiz')} اختبر نفسك في هذا الدرس</a><span class="small">اضغط على الخيار أو العبارة لتظهر الإجابة.</span></div><div class="qz" id="qz">${L.quiz.map(quizHTML).join('')}</div>`]);
   const F = L.files;
-  const dl = `<ul class="files">${F.deck ? fileLink(F.deck) : ''}${F.memo.map((m) => fileLink(m)).join('')}</ul>`;
+  const dl = `<ul class="files">${F.deck ? fileLink(F.deck) : ''}${F.map ? fileLink(F.map) : ''}${F.memo.map((m) => fileLink(m)).join('')}</ul>`;
   main.innerHTML = `
   <section class="band lhead"><div class="wrap">
     <div class="crumbs"><a href="#">المكتبة</a><span>‹</span><a href="#book-${key}">${esc(b.short)}</a>${L.part && !L.comp ? `<span>‹</span><span>${esc(L.part)}</span>` : ''}</div>
@@ -351,6 +353,64 @@ route(/^notes-([a-z0-9]+)(?:-(\d+))?$/, async (key, no) => {
   $$('[data-d]').forEach((x) => x.onclick = () => { st.d = +x.dataset.d; local.set('nDen2', st.d); sync(); });
   $('#nprint').onclick = () => window.print();
   sync();
+});
+
+// ---------- قسم التشجير ----------
+// قائمة مستقلة لتشجير الدروس (زيادةً على وجوده داخل كل درس): معاينة الورقة، وملف PDF لكل درس، وملف مجمّع لكل كتاب.
+const leavesWord = (n) => (n === 1 ? 'ورقة واحدة' : n === 2 ? 'ورقتان' : n <= 10 ? `${AR(n)} أوراق` : `${AR(n)} ورقة`);
+route(/^maps$/, async () => {
+  const B = CAT.books.filter((b) => b.maps);
+  if (!B.length) { location.hash = ''; return; }
+  document.title = 'قسم التشجير — المكتبة العلمية';
+  main.innerHTML = `
+  <section class="band lhead"><div class="wrap">
+    <div class="crumbs"><a href="#">المكتبة</a></div>
+    <h1>قسم التشجير</h1>
+    <p class="nlead">تشجير الدروس وحده، في أوراق A4 عرضية جاهزة للطباعة: درسًا درسًا، أو الكتاب كله في ملف واحد.</p>
+  </div></section>
+  <div class="wrap spage"><div class="mbooks">${B.map((b) => `<div class="card mbook">
+    <span class="mfan">${esc(b.br || b.fan)}</span><h2><a href="#maps-${b.key}">${esc(b.name)}</a></h2>
+    <p class="small">${lessonsWord(b.lessons.filter((l) => l.mp).length)}، ${leavesWord(b.maps.n)}</p>
+    <div class="acts"><a class="btn" href="#maps-${b.key}">${I('map')} قائمة الدروس</a>${b.maps.all ? `<a class="btn gold" href="${url(b.maps.all.p)}" target="_blank" rel="noopener">${I('pdf')} الكل في ملف واحد <small>(${fmtSize(b.maps.all.n)})</small></a>` : ''}</div></div>`).join('')}</div>
+    <p class="small" style="margin-top:20px">يُضاف تشجير بقية الكتب إلى هذا القسم تباعًا، وهو موجود الآن داخل دروسها.</p></div>`;
+});
+route(/^maps-([a-z0-9]+)$/, async (key) => {
+  const b = byKey[key]; if (!b || !b.maps) { location.hash = 'maps'; return; }
+  document.title = `تشجير ${b.short} — المكتبة العلمية`;
+  const list = b.lessons.filter((l) => l.mp), parts = [];
+  for (const l of list) { let p = parts.find((x) => x.part === (l.part || '')); if (!p) parts.push((p = { part: l.part || '', items: [] })); p.items.push(l); }
+  main.innerHTML = `
+  <section class="band lhead"><div class="wrap">
+    <div class="crumbs"><a href="#">المكتبة</a><span>‹</span><a href="#maps">التشجير</a><span>‹</span><a href="#book-${key}">${esc(b.short)}</a></div>
+    <h1>تشجير ${esc(b.short)}</h1>
+    <p class="nlead">${lessonsWord(list.length)}، ${leavesWord(b.maps.n)}. اضغط «معاينة» لترى الورقة كما ستُطبع.</p>
+    ${b.maps.all ? `<div class="acts" style="margin-top:14px"><a class="btn gold" href="${url(b.maps.all.p)}" target="_blank" rel="noopener">${I('pdf')} تشجير كل الدروس في ملف واحد <small>(${fmtSize(b.maps.all.n)})</small></a></div>` : ''}
+  </div></section>
+  <div class="wrap spage">
+    <input class="filter" id="lf" placeholder="ابحث في عناوين الدروس والتشجير…" aria-label="تصفية الدروس">
+    ${parts.map((p) => `<section class="part">${p.part ? `<h2>${esc(p.part)}</h2>` : ''}<ul class="lessons">${p.items.map((l) => `
+      <li class="les" data-t="${esc(norm([l.title, ...l.mt].join(' ')))}"><span class="no">${AR(l.no)}</span>
+        <div><a class="t" href="#lesson-${key}-${l.no}">${esc(l.title)}</a><div class="tags mt">${l.mt.map((t) => `<span>${esc(t)}</span>`).join('')}</div></div>
+        <div class="dl"><button type="button" class="btn sm ghost" data-pv="${l.no}" aria-expanded="false">${I('eye')} <span>معاينة</span></button><a class="btn sm line" href="${url(`${b.dir}/تشجير/${l.fn}.pdf`)}" target="_blank" rel="noopener" title="${fmtSize(l.mp)}">${I('pdf')} PDF</a></div>
+        <div class="pv" hidden></div></li>`).join('')}</ul></section>`).join('')}
+    <p class="empty" id="nores" hidden>لا يوجد درس بهذا العنوان.</p>
+  </div>`;
+  $$('[data-pv]').forEach((bt) => bt.onclick = async () => {
+    const pv = bt.closest('.les').querySelector('.pv'), open = pv.hidden;
+    pv.hidden = !open; bt.setAttribute('aria-expanded', String(open)); bt.querySelector('span').textContent = open ? 'إخفاء' : 'معاينة';
+    if (!open || pv.children.length) return;
+    try {
+      const L = await lesson(key, +bt.dataset.pv);
+      pv.innerHTML = L.maps.map((m, i) => sheetHTML(m.node, { no: L.no, title: L.title, sub: [L.label || `الدرس ${AR(L.no)}`, L.foot].filter(Boolean).join(' · '), k: i + 1, n: L.maps.length, book: b.name })).join('');
+      await document.fonts.ready; fitSheets(pv);
+    } catch { pv.innerHTML = '<p class="small">تعذّرت المعاينة. افتح ملف PDF.</p>'; }
+  });
+  $('#lf').oninput = (e) => {
+    const v = norm(e.target.value.trim());
+    $$('.les').forEach((li) => (li.hidden = !!v && !li.dataset.t.includes(v)));
+    $$('.part').forEach((s) => (s.hidden = !$('.les:not([hidden])', s)));
+    $('#nores').hidden = !!$('.les:not([hidden])');
+  };
 });
 
 // ---------- اختبر نفسك ----------
@@ -730,6 +790,7 @@ route(/^about$/, async () => {
   try {
     CAT = await getJSON('data/catalog.json');
     CAT.books.forEach((b) => (byKey[b.key] = b));
+    if (CAT.books.some((b) => b.maps)) $('#nav-maps').hidden = false;
     if (CAT.calc) $('#nav-calc').hidden = false;
     render();
   } catch (e) { main.innerHTML = '<div class="wrap empty"><p>تعذّر تحميل فهرس المكتبة. تحقّق من الاتصال وأعد المحاولة.</p></div>'; }
