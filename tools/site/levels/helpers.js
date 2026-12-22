@@ -6,12 +6,14 @@ const m = (l, p, q, opts, why) => {
 };
 const t = (l, p, q, why) => ({ kind: 'tf', l, p, q, ok: true, why });
 const x = (l, p, q, fix) => ({ kind: 'tf', l, p, q, ok: false, fix });
+// إذا بدأ السؤال بـ^ فالفراغات مرتبة، ولا يُقبل قلبها (وإلا قُبلت بأي ترتيب).
 // الفراغ بين معقوفين، وصيغه المقبولة يفصلها |؛ والمعقوفان المكرران [[...]] نص عادي.
 const f = (l, p, src, why) => {
+  const ord = src[0] === '^' ? { ord: true } : {}; if (ord.ord) src = src.slice(1);
   const blanks = [];
   const q = src.replace(/\[\[(.+?)\]\]|\[([^\]]+)\]/g, (_, lit, b) => { if (lit) return `[${lit}]`; blanks.push(b.split('|')); return '{}'; });
   if (!blanks.length) throw new Error('سؤال إكمال بلا فراغ: ' + src);
-  return { kind: 'fill', l, p, q, blanks, why };
+  return { kind: 'fill', l, p, q, blanks, ...ord, why };
 };
 const e = (l, p, q, a) => ({ kind: 'self', l, p, q, a });
 module.exports = { m, t, x, f, e };
