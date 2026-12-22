@@ -477,7 +477,7 @@ route(/^test-([a-z0-9]+)(?:-(\d+))?$/, async (key, no) => {
 });
 
 // إجابة الإكمال: تُقارن بلا تشكيل ولا همزات ولا «ال» التعريف، فلا يُخطَّأ الطالب لاختلاف الرسم.
-const fillNorm = (s) => String(s).replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\u0621-\u064a\s]/g, ' ').trim().split(/\s+/).map((w) => w.replace(/^وال(?=..)/, '').replace(/^ال(?=..)/, '')).join(' ');
+const fillNorm = (s) => String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\u0621-\u064a0-9\s]/g, ' ').trim().split(/\s+/).map((w) => w.replace(/^وال(?=..)/, '').replace(/^ال(?=..)/, '')).join(' ');
 // الفراغات المتعددة تُقبل بأي ترتيب، ولا تُحسب الكلمة الواحدة مرتين.
 function fillOK(blanks, vals) {
   const left = blanks.map((alts) => alts.map(fillNorm));
