@@ -525,7 +525,7 @@ function runTest(b, key, qs, opt = {}) {
       $$('.opt', c).forEach((o) => { o.disabled = true; if (!o.classList.contains('self') && o.dataset.ok === '1') o.classList.add('ok'); });
       if (!btn) { /* سؤال إكمال */ } else if (btn.classList.contains('self')) btn.classList.add(ok ? 'ok' : 'bad'); else if (!ok) btn.classList.add('bad');
       const fb = x.kind === 'mcq' ? (x.why ? md(x.why) : '') : x.kind === 'tf' ? (!x.ok && x.fix ? `الصواب: ${md(x.fix)}` : x.why ? md(x.why) : '') : x.kind === 'fill' ? `الجواب: ${fillText(x)}${x.why ? `<br>${md(x.why)}` : ''}` : '';
-      const page = x.p ? `<small class="small">المرجع: ${esc(b.short)}، صفحة ${AR(x.p)}</small>` : '';
+      const page = x.p ? `<small class="small">المرجع: ${typeof x.p === 'string' ? esc(x.p) : `${esc(b.short)}، صفحة ${AR(x.p)}`}</small>` : '';
       $('.tfb', c).innerHTML = x.kind === 'self' ? `<b class="${ok ? 'good' : 'nope'}">${ok ? 'أحسنت' : 'راجعه في الدرس'}</b>` : `<b class="${ok ? 'good' : 'nope'}">${ok ? 'أحسنت' : x.kind === 'fill' ? 'جوابك يختلف عن الحل' : 'الجواب الصحيح مُعلَّم بالأخضر'}</b>${fb ? `<span>${fb}</span>` : ''}`;
       $('.tfb', c).insertAdjacentHTML('beforeend', page + (x.kind === 'fill' && !ok ? '<button type="button" class="btn sm line fok">جوابي صحيح بلفظ آخر، احسبه لي</button>' : ''));
       const fk = $('.fok', c); fk && (fk.onclick = () => { res[i] = true; fk.remove(); c.classList.replace('is-bad', 'is-ok'); const h = $('.tfb b', c); h.className = 'good'; h.textContent = 'حُسبت لك'; prog(); });
