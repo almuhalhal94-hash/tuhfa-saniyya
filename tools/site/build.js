@@ -278,7 +278,9 @@ async function main() {
 
   // الحاسبة: أي «حاسبة المواريث.html» في المستودع
   let calc = null;
-  for (const b of books) { const p = path.join(ROOT, b.dir, 'عروض', 'حاسبة المواريث.html'); if (exists(p)) { fs.copyFileSync(p, path.join(OUT, 'calculator.html')); calc = 'calculator.html'; break; } }
+  // تطبيق علم المواريث المعتمد (يُقدَّم على حاسبة العروض)
+  if (CONFIG.calculator && exists(path.resolve(ROOT, CONFIG.calculator))) { fs.copyFileSync(path.resolve(ROOT, CONFIG.calculator), path.join(OUT, 'calculator.html')); calc = 'calculator.html'; }
+  if (!calc) for (const b of books) { const p = path.join(ROOT, b.dir, 'عروض', 'حاسبة المواريث.html'); if (exists(p)) { fs.copyFileSync(p, path.join(OUT, 'calculator.html')); calc = 'calculator.html'; break; } }
   if (!calc && CONFIG.calculatorFallback && exists(path.resolve(ROOT, CONFIG.calculatorFallback))) { fs.copyFileSync(path.resolve(ROOT, CONFIG.calculatorFallback), path.join(OUT, 'calculator.html')); calc = 'calculator.html'; }
 
   if (arg('--calc-url')) { calc = arg('--calc-url'); if (exists(path.join(OUT, 'calculator.html'))) fs.unlinkSync(path.join(OUT, 'calculator.html')); }
