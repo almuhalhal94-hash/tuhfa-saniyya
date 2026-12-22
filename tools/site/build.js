@@ -190,6 +190,7 @@ function lessonFiles(dir, L) {
   const m = (fmt, solved, ext) => path.join(dir, 'مذكرات', fmt, solved ? 'محلولة' : 'غير محلولة', f + (solved ? ' (محلولة)' : '') + ext);
   return {
     deck: fileRec(path.join(dir, 'عروض', f + '.pptx'), 'العرض التفاعلي'),
+    map: fileRec(path.join(dir, 'تشجير', f + '.pdf'), 'التشجير للطباعة PDF'),
     memo: [
       fileRec(m('PDF', false, '.pdf'), 'المذكرة PDF'), fileRec(m('PDF', true, '.pdf'), 'المذكرة المحلولة PDF'),
       fileRec(m('Word', false, '.docx'), 'Word'), fileRec(m('Word', true, '.docx'), 'Word محلولة'),
@@ -236,13 +237,14 @@ async function main() {
       try { L = require(path.join(ldir, f)); } catch (e) { console.warn('تعذر قراءة', key, f, e.message.split('\n')[0]); continue; }
       if (!L || !L.title) continue;
       const N = normLesson(L, key);
+      if (L.foot && L.foot !== L.title) N.foot = plain(L.foot);
       const F = lessonFiles(dir, L);
       N.files = F;
       full[L.no] = N;
       corpus.push(...chunksOf({ key }, L, N));
       glossary.push(...termsOf({ key }, L, N));
       const pdf = F.memo.find((m) => m.p.endsWith(fname(L) + '.pdf'));
-      lessons.push({ no: L.no, title: L.title, part: L.part || '', comp: !!L.comprehensive, fn: fname(L), dk: F.deck ? F.deck.n : 0, pdf: pdf ? pdf.n : 0, q: (N.quiz || []).length, ev: (N.examples || []).length });
+      lessons.push({ no: L.no, title: L.title, part: L.part || '', comp: !!L.comprehensive, fn: fname(L), dk: F.deck ? F.deck.n : 0, pdf: pdf ? pdf.n : 0, q: (N.quiz || []).length, ev: (N.examples || []).length, ...(F.map ? { mp: F.map.n, mt: (N.maps || []).map((m) => m.node.t) } : {}) });
     }
     if (!lessons.length) continue;
     fs.writeFileSync(path.join(OUT, 'data', 'lessons', `${key}.json`), JSON.stringify(full));
@@ -265,6 +267,8 @@ async function main() {
       src: (meta.src || '').replace(/<[^>]+>/g, ''), sub: (meta.sub || '').replace(/<[^>]+>/g, ''),
       lessons, nLessons: nonComp, hasComp: lessons.some((l) => l.comp), cover,
       extras: bookExtras(dir, meta.short || meta.name),
+      // قسم التشجير: يظهر الكتاب فيه متى وُجد مجلده «تشجير» (يولّده tools/deck/tree-pdf.js)
+      maps: lessons.some((l) => l.mp) ? { n: lessons.reduce((a, l) => a + (l.mt || []).length, 0), all: fileRec(path.join(dir, 'تشجير', `التشجير مجمّعًا - ${meta.short || meta.name}.pdf`), 'التشجير مجمّعًا للطباعة PDF') } : null,
       pkg: { name: `${key}.zip`, n: null, hash: h.digest('hex').slice(0, 10), total },
       q: lessons.reduce((a, l) => a + l.q, 0), ev: lessons.reduce((a, l) => a + l.ev, 0),
     });
