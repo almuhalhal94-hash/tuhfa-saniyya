@@ -127,7 +127,7 @@ function htmlBody(P, solved) {
     if (key === 'matn' && P.ayat.length) sec(n, key, `<div class="matn ayat">${P.ayat.map((sp) => { const a = ayah(sp.ref, sp.words); return `<span class="q">${a.text} ﴿${AR(sp.ref.split(':')[1])}﴾</span>`; }).join(' ')}</div>`, 'keep');
     else if (key === 'matn') sec(n, key, P.nazm ? `<div class="matn nazm">${P.nazm.map((b, j) => `<div class="bt"><i>${AR(P.nazmFrom + j)}</i><span>${esc(b[0])}</span><span>${esc(b[1])}</span></div>`).join('')}</div>`
       + (P.nazmNotes.length ? `<div class="hm">${P.nazmNotes.map((x) => `<p>(${AR(x.b)}) ${esc(x.t)}</p>`).join('')}</div>` : '')
-      : `<div class="matn">${P.matn.map((p) => `<p>${md(p).replace(/\n/g, "<br>")}</p>`).join('')}${P.hawamish.length ? `<div class="hw">${P.hawamish.map((h) => `<p>${esc(h)}</p>`).join('')}</div>` : ''}</div>`, 'keep');
+      : `<div class="matn">${P.matn.map((p) => `<p>${md(p).replace(/\n/g, "<br>")}</p>`).join('')}${P.hawamish.length ? `<div class="hw">${P.hawamish.map((h) => `<p>${esc(h)}</p>`).join('')}</div>` : ''}</div>`, P.matn.join('').length > 2100 ? '' : 'keep'); // المتن الطويل ينقسم على صفحتين بدل ترك الأولى فارغة
     if (key === 'sum') sec(n, key, P.sections.map((s) => {
       let h = `<div class="blk"><h3>${esc(s.title)}</h3>`;
       if (s.lead) h += `<p class="lead">${md(s.lead)}</p>`;
@@ -164,7 +164,10 @@ function htmlBody(P, solved) {
       `<div class="b" style="--c:${BRANCH[j % BRANCH.length]}"><b>${esc(b.t)}</b>${b.c.map((l) => `<span>${esc(l.t)}${l.d ? `<small>${esc(l.d)}</small>` : ''}</span>`).join('')}</div>`).join('')}</div></div>`).join(''), 'keep');
     if (key === 'quiz') sec(n, key, `<div class="quiz">${P.quiz.map((q, k) => quizHtml(q, k, solved)).join('')}</div>`);
   });
-  out.push('<div class="foot">نسأل اللهَ أن يجعله خالصًا لوجهه الكريم</div>');
+  // الدعاء الختامي داخل آخر سؤال (وهو لا ينقسم) حتى لا ينفرد بصفحة
+  const foot = '<div class="foot">نسأل اللهَ أن يجعله خالصًا لوجهه الكريم</div>', QEND = '</div></div></section>', last = out.length - 1;
+  if (out[last].includes('class="quiz"') && out[last].endsWith(QEND)) out[last] = out[last].slice(0, -QEND.length) + foot + QEND;
+  else out.push(foot);
   return out.join('');
 }
 const htmlPage = (b, css = '') => `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>${FONTS}${CSS}${css}</style></head><body>${b}</body></html>`;
@@ -301,7 +304,7 @@ table.mt{width:100%;border-collapse:collapse;font-size:10.2pt}.mt th{background:
 .mt td.num{text-align:center;font-family:Amiri,serif;font-weight:700;font-size:11.5pt;color:#0a6e4b}.mt tr.tot td{background:#fff2c8;color:#a8741a;font-weight:800}.mt td.mh[style]{color:#fff;background:var(--k);border-radius:1.5mm;text-align:center}
 .mt td.ok{color:#1e8e4f;font-weight:800;white-space:nowrap}.mt td.no{color:#c0392b;font-weight:800;white-space:nowrap}
 .mnote{margin-top:1.5mm;font-size:9.6pt;color:#5f6f66}
-.foot{text-align:center;color:#a8741a;font-family:Amiri;font-weight:700;margin-top:8mm}
+.foot{text-align:center;color:#a8741a;font-family:Amiri;font-weight:700;margin-top:6mm;break-before:avoid}
 `;
 
 // ======================= DOCX =======================
