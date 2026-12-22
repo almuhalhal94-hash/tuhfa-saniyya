@@ -251,7 +251,7 @@
       const fb = A('fullBrother') ? c.fullBrother : 0, fs = A('fullSister') ? c.fullSister : 0, pb = A('patBrother') ? c.patBrother : 0, ps = A('patSister') ? c.patSister : 0;
       const H = 2 + 2 * (fb + pb) + fs + ps;
       const sibMembers = (keys, w2) => keys.filter(k => A(k)).map(k => ({ key: k, n: c[k], w: /Brother/.test(k) ? 2 : 1 }));
-      const akdariyya = c.husband && A('mother') && !branch && (fb + pb === 0) && (fs + ps === 1) && G.filter(g => g.fixed).length === 2;
+      const akdariyya = c.husband && A('mother') && !branch && sibCount < 2 && (fb + pb === 0) && (fs + ps === 1) && G.filter(g => g.fixed).length === 2;
       const gfNote = { id: 'jadd', name: 'الجد مع الإخوة', text: 'على مذهب زيد بن ثابت رضي الله عنه وهو قول الجمهور (مالك والشافعي وأحمد والصاحبين): الجد يقاسم الإخوة الأشقاء أو لأب، ويأخذ الأحظ له. وعند أبي حنيفة ورواية عن أحمد (واختاره ابن تيمية): الجد كالأب يحجب الإخوة.', options: [] };
       if (akdariyya) {
         const sk = fs ? 'fullSister' : 'patSister';
