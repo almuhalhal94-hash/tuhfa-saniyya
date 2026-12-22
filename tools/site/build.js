@@ -213,6 +213,23 @@ function bookExtras(dir, short) {
   return ex;
 }
 
+// ---------- اختبارات المستويات ----------
+// كل ملف tools/site/levels/<مفتاح الكتاب>-<رقم المستوى>.js يظهر تحت كتابه تلقائيًّا.
+const LEVELS = path.join(__dirname, 'levels');
+const KINDS = ['mcq', 'tf', 'fill', 'essay'];
+function buildLevels(key) {
+  const out = [];
+  if (!exists(LEVELS)) return out;
+  const files = fs.readdirSync(LEVELS).map((f) => f.match(/^([a-z0-9]+)-(\d+)\.js$/)).filter((m) => m && m[1] === key).sort((a, b) => a[2] - b[2]);
+  for (const [f, , no] of files) {
+    const V = require(path.join(LEVELS, f));
+    const exams = V.exams.map((x) => ({ id: x.id, title: x.title, date: x.date, qs: KINDS.flatMap((k) => (x[k] || []).map((q, i) => ({ id: `${x.id}.${k}.${i + 1}`, g: k, ...q }))) }));
+    fs.writeFileSync(path.join(OUT, 'data', 'levels', `${key}-${no}.json`), JSON.stringify({ level: +no, name: V.name, scope: V.scope, exams }));
+    out.push({ no: +no, name: V.name, scope: V.scope, exams: exams.length, q: exams.reduce((a, x) => a + x.qs.length, 0) });
+  }
+  return out;
+}
+
 // ---------- البناء ----------
 function rmrf(p) { if (exists(p)) fs.rmSync(p, { recursive: true, force: true }); }
 function copyDir(a, b) { fs.mkdirSync(b, { recursive: true }); for (const f of fs.readdirSync(a)) { const s = path.join(a, f), d = path.join(b, f); fs.statSync(s).isDirectory() ? copyDir(s, d) : fs.copyFileSync(s, d); } }
@@ -221,6 +238,7 @@ async function main() {
   rmrf(OUT);
   fs.mkdirSync(path.join(OUT, 'data', 'lessons'), { recursive: true });
   fs.mkdirSync(path.join(OUT, 'covers'), { recursive: true });
+  fs.mkdirSync(path.join(OUT, 'data', 'levels'), { recursive: true });
   const books = [], corpus = [], glossary = [];
   const keys = Object.keys(IDX).concat(Object.keys(EXTRA).filter((k) => !IDX[k]));
   OTHERS = keys.map((k) => ({ ...BLD[k], ...IDX[k], ...EXTRA[k] }).short).filter(Boolean);
@@ -270,6 +288,7 @@ async function main() {
       // قسم التشجير: يظهر الكتاب فيه متى وُجد مجلده «تشجير» (يولّده tools/deck/tree-pdf.js)
       maps: lessons.some((l) => l.mp) ? { n: lessons.reduce((a, l) => a + (l.mt || []).length, 0), all: fileRec(path.join(dir, 'تشجير', `التشجير مجمّعًا - ${meta.short || meta.name}.pdf`), 'التشجير مجمّعًا للطباعة PDF') } : null,
       pkg: { name: `${key}.zip`, n: null, hash: h.digest('hex').slice(0, 10), total },
+      levels: buildLevels(key),
       q: lessons.reduce((a, l) => a + l.q, 0), ev: lessons.reduce((a, l) => a + l.ev, 0),
     });
     console.log('✓', meta.short, lessons.length, 'درسًا');
