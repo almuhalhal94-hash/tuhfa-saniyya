@@ -432,3 +432,5 @@ a.hit:focus-visible{outline:3px solid var(--au)}
 .tq.is-ok{border-inline-start:4px solid #2e9a62}
 .tq.is-bad{border-inline-start:4px solid #c4493b}
 @media(max-width:600px){.tsticky{top:96px;flex-wrap:wrap}.tsticky #tprog{white-space:normal}}
+
+.matn .ayat{font-family:var(--qr);font-size:26px;line-height:2.4;text-align:justify;color:var(--gd);margin:0}
