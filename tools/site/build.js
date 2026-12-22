@@ -38,7 +38,11 @@ const BLD = extractObject(path.join(DECK, 'build.js'), 'BOOKS');
 const EXTRA = CONFIG.books || {};
 
 // ترتيب الفنون في الصفحة الرئيسة
-const FAN_ORDER = ['العقيدة', 'الأذكار', 'الفقه', 'الفرائض', 'أصول الفقه', 'مصطلح الحديث', 'التجويد', 'النحو'];
+const FAN_ORDER = ['العقيدة', 'الأذكار', 'الفقه', 'الفرائض', 'أصول الفقه', 'مصطلح الحديث', 'التجويد', 'اللغة'];
+// علوم اللغة يجمعها فن واحد «اللغة»، وفروعه تظهر شارةً على الكتاب وتصفيةً فرعية (بطلب الشيخ 2026-12-14).
+const BRANCH = { 'النحو': 'اللغة', 'الصرف': 'اللغة', 'البلاغة': 'اللغة', 'متن اللغة': 'اللغة' };
+const BR_ORDER = ['النحو', 'الصرف', 'البلاغة', 'متن اللغة'];
+const branchOf = (badge) => (badge === 'اللغة' ? 'متن اللغة' : badge);
 
 const QURAN = (() => { try { return require(require.resolve('quran-json/dist/quran.json', { paths: [DECK] })); } catch { return require('quran-json/dist/quran.json'); } })();
 const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -112,30 +116,70 @@ function normLesson(L, key) {
 
 // ---------- قطع نصية للبحث والمساعد ----------
 function chunksOf(bk, L, N) {
+  // كل قطعة تحمل مرساة (a) لموضعها في صفحة الدرس، ونوعًا فرعيًّا (k) للتصفية: تعريف، آية، حديث، شاهد.
   const C = [];
-  const add = (sec, title, text) => { text = plain(text); if (text.length > 12) C.push({ b: bk.key, l: L.no, s: sec, t: plain(title), x: text }); };
+  const add = (sec, title, text, a, k) => { text = plain(text); if (text.length > 12) C.push({ b: bk.key, l: L.no, s: sec, t: plain(title), x: text, ...(a ? { a } : {}), ...(k ? { k } : {}) }); };
   const head = L.title;
-  if (N.goals && N.goals.length) add('أهداف الدرس', head, N.goals.join('، '));
+  if (N.goals && N.goals.length) add('أهداف الدرس', head, N.goals.join('، '), 'goals');
   if (N.matn) {
     const lines = N.matn.lines.map((ln) => (Array.isArray(ln) ? ln.join(' ... ') : ln));
-    for (let i = 0; i < lines.length; i += 6) add(N.matn.kind === 'nazm' ? 'نص المنظومة' : 'نص المتن', head, lines.slice(i, i + 6).join(' \n '));
+    const sec = N.matn.kind === 'nazm' ? 'نص المنظومة' : 'نص المتن';
+    const step = N.matn.kind === 'nazm' ? 2 : 1;
+    for (let i = 0; i < lines.length; i += step) {
+      const txt = lines.slice(i, i + step).join(' \n ');
+      add(sec, head, txt, `m-${i}`, /^\*\*[^*]{2,40}:\*\*/.test(lines[i]) && /(تعريف|هو |هي |لغة)/.test(plain(lines[i])) ? 'def' : '');
+    }
   }
-  for (const s of N.summary || []) add('الشرح', s.title, [s.lead, s.def, ...(s.items || []).map((it) => `${it.h}: ${it.p}`), s.note].filter(Boolean).join(' \n '));
-  for (const e of N.examples || []) {
+  (N.summary || []).forEach((s, k) => add('الشرح', s.title, [s.lead, s.def, ...(s.items || []).map((it) => `${it.h}: ${it.p}`), s.note].filter(Boolean).join(' \n '), `u-${k}`, s.def || /تعريف/.test(s.title || '') ? 'def' : ''));
+  (N.examples || []).forEach((e, k) => {
     const src = e.kind === 'quran' ? 'قال تعالى' : e.kind === 'hadith' ? 'الحديث' : 'الشاهد';
-    add('الأدلة والشواهد', e.shahid || head, `${src}: «${flat(e.text)}» (${flat(e.ref)}). ${flat(e.note)} ${e.rows ? flat(e.rows) : ''}`);
-  }
-  for (const m of N.masail || []) add('مسائل محلولة', head, [m.q, flat(m.heirs || m.rows || m.madhab), m.note, m.total ? 'المجموع: ' + flat(m.total) : ''].filter(Boolean).join(' \n '));
-  for (const m of N.maps || []) add('التشجير', m.title, treeText(m.node));
-  for (const q of N.quiz || []) {
+    add('الأدلة والشواهد', e.shahid || head, `${src}: «${flat(e.text)}» (${flat(e.ref)}). ${flat(e.note)} ${e.rows ? flat(e.rows) : ''}`, `e-${k}`, e.kind);
+  });
+  (N.masail || []).forEach((m, k) => add('مسائل محلولة', head, [m.q, flat(m.heirs || m.rows || m.madhab), m.note, m.total ? 'المجموع: ' + flat(m.total) : ''].filter(Boolean).join(' \n '), `ms-${k}`));
+  (N.maps || []).forEach((m, k) => add('التشجير', m.title, treeText(m.node), `mp-${k}`));
+  (N.quiz || []).forEach((q, k) => {
     let t = plain(q.q);
     if (q.ayah && q.ayah.text) t += ` «${q.ayah.text}»`;
     if (q.opts) t += ` — الجواب: ${plain(q.opts[q.a])}${q.why ? '. ' + plain(q.why) : ''}`;
     if (q.items) t += ' ' + q.items.map((it) => (it.s ? `${plain(it.s)} (${it.ok ? 'صحيحة' : 'خاطئة' + (it.fix ? ': ' + plain(it.fix) : '')})` : `${plain(it.ask)} ${it.ayah && it.ayah.text ? '«' + it.ayah.text + '»' : ''} — ${plain(it.a)}`)).join(' | ');
     if (q.slots) t += ' ' + q.slots.map((s) => `${plain(s.label)}: ${plain(s.a)}`).join(' | ');
-    add('التقويم', L.comp ? 'التقويم الشامل' : head, t);
-  }
+    add('التقويم', L.comp ? 'التقويم الشامل' : head, t, `q-${k}`);
+  });
   return C;
+}
+
+// ---------- فهرس المصطلحات ----------
+// يُستخرج من: عناوين «تعريف …» في الشرح، وبنود الشرح التي تبدأ بـ«هو/هي/لغةً/اصطلاحًا»، وأسطر المتن «**المصطلح:** هو …».
+const ORD = /^(أولا|ثانيا|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا|تاسعا|عاشرا|[٠-٩0-9]+[.\-)]?)\s*[:：-]?\s*/;
+const DEFSTART = /^(هو|هي|لغةً?|لغة|اصطلاحًا|شرعًا|في اللغة|في الاصطلاح)[\s:،]/;
+const bare = (s) => plain(s).replace(/[ً-ٰٟ]/g, '');
+function cleanTerm(t) {
+  t = bare(t).replace(ORD, '').replace(/^تعريف(ه|ها)?\s*/, '').replace(/[:：.،]+$/, '').replace(/^و(?=ال..)/, '').trim();
+  return t;
+}
+function termsOf(bk, L, N) {
+  const T = [];
+  const add = (term, def, a) => {
+    term = cleanTerm(term); def = plain(def);
+    if (!term || term.length < 2 || term.split(/\s+/).length > 3 || def.length < 8 || /[؟?«»()]/.test(term) || /^[0-9٠-٩]/.test(term) || /^(على|قبل|بعد|في|من|إذا|اذا|ما|عدا|يعمل|اصطلاحا|لغة|شرعا)(\s|$)/.test(term)) return;
+    if (/^(تعريفه|تعريفها|أقسامه|حكمه|شروطه|أركانه|أنواعه|مثاله|فائدة|تنبيه|الخلاصة|ملحوظة)$/.test(term)) return;
+    T.push({ t: term, d: def.length > 320 ? def.slice(0, def.lastIndexOf(' ', 320)) + ' …' : def, b: bk.key, l: L.no, a });
+  };
+  (N.summary || []).forEach((s, k) => {
+    if (s.def) add(s.title, s.def, `u-${k}`);
+    else if (s.lead) {
+      const m = String(s.lead).match(/^\*\*([^*]{2,40}?):\*\*\s*(.+)$/);
+      if (m && (DEFSTART.test(bare(m[2])) || /تعريف/.test(s.title || ''))) add(m[1], m[2], `u-${k}`);
+      else if (/^(أولًا|ثانيًا|ثالثًا|رابعًا|خامسًا)?[:\s]*تعريف/.test(s.title || '') && DEFSTART.test(bare(s.lead))) add(s.title, s.lead, `u-${k}`);
+    }
+    for (const it of s.items || []) if (it.h && (DEFSTART.test(bare(it.p || '')) || (/^ما\s/.test(bare(it.p || '')) && cleanTerm(it.h).split(/\s+/).length <= 3))) add(it.h, it.p, `u-${k}`);
+  });
+  if (N.matn && N.matn.kind !== 'nazm') N.matn.lines.forEach((ln, i) => {
+    if (typeof ln !== 'string') return;
+    const m = ln.match(/^\*\*([^*]{2,40}?):\*\*\s*(.+)$/);
+    if (m && (DEFSTART.test(bare(m[2])) || /^تعريف/.test(bare(m[1])))) add(m[1], m[2], `m-${i}`);
+  });
+  return T;
 }
 
 // ---------- الملفات ----------
@@ -174,7 +218,7 @@ async function main() {
   rmrf(OUT);
   fs.mkdirSync(path.join(OUT, 'data', 'lessons'), { recursive: true });
   fs.mkdirSync(path.join(OUT, 'covers'), { recursive: true });
-  const books = [], corpus = [];
+  const books = [], corpus = [], glossary = [];
   const keys = Object.keys(IDX).concat(Object.keys(EXTRA).filter((k) => !IDX[k]));
   OTHERS = keys.map((k) => ({ ...BLD[k], ...IDX[k], ...EXTRA[k] }).short).filter(Boolean);
   for (const key of keys) {
@@ -194,6 +238,7 @@ async function main() {
       N.files = F;
       full[L.no] = N;
       corpus.push(...chunksOf({ key }, L, N));
+      glossary.push(...termsOf({ key }, L, N));
       const pdf = F.memo.find((m) => m.p.endsWith(fname(L) + '.pdf'));
       lessons.push({ no: L.no, title: L.title, part: L.part || '', comp: !!L.comprehensive, fn: fname(L), dk: F.deck ? F.deck.n : 0, pdf: pdf ? pdf.n : 0, q: (N.quiz || []).length, ev: (N.examples || []).length });
     }
@@ -214,7 +259,7 @@ async function main() {
     for (const p of all.sort()) { const st = fs.statSync(p); h.update(rel(p) + st.size); total += st.size; }
     const nonComp = lessons.filter((l) => !l.comp).length;
     books.push({
-      key, dir: meta.dir, name: meta.name, short: meta.short || meta.name, fan: meta.badge || ex.fan || '', author: meta.author || '',
+      key, dir: meta.dir, name: meta.name, short: meta.short || meta.name, fan: BRANCH[branchOf(meta.badge || ex.fan || '')] || meta.badge || ex.fan || '', br: BRANCH[branchOf(meta.badge || ex.fan || '')] ? branchOf(meta.badge || ex.fan || '') : '', author: meta.author || '',
       src: (meta.src || '').replace(/<[^>]+>/g, ''), sub: (meta.sub || '').replace(/<[^>]+>/g, ''),
       lessons, nLessons: nonComp, hasComp: lessons.some((l) => l.comp), cover,
       extras: bookExtras(dir, meta.short || meta.name),
@@ -223,7 +268,7 @@ async function main() {
     });
     console.log('✓', meta.short, lessons.length, 'درسًا');
   }
-  books.sort((a, b) => ((FAN_ORDER.indexOf(a.fan) + 99) % 99) - ((FAN_ORDER.indexOf(b.fan) + 99) % 99) || keys.indexOf(a.key) - keys.indexOf(b.key));
+  books.sort((a, b) => ((FAN_ORDER.indexOf(a.fan) + 99) % 99) - ((FAN_ORDER.indexOf(b.fan) + 99) % 99) || BR_ORDER.indexOf(a.br) - BR_ORDER.indexOf(b.br) || keys.indexOf(a.key) - keys.indexOf(b.key));
   // ملفات وُضعت في مجلد كتاب آخر تُنسب إلى كتابها
   for (const st of STRAY) { const b = books.filter((x) => st.name.includes(x.short)).sort((p, q) => q.short.length - p.short.length)[0]; if (b) b.extras.push({ p: rel(st.f), n: size(st.f), l: st.name.replace(/\.(pdf|pptx)$/i, '').replace(/[\u200e\u2068\u2069]/g, '').replace(/\s+/g, ' ').trim() }); }
   // أحجام الحزم إن كانت مبنية محليًّا (packages/<key>.zip)
@@ -233,7 +278,9 @@ async function main() {
 
   // الحاسبة: أي «حاسبة المواريث.html» في المستودع
   let calc = null;
-  for (const b of books) { const p = path.join(ROOT, b.dir, 'عروض', 'حاسبة المواريث.html'); if (exists(p)) { fs.copyFileSync(p, path.join(OUT, 'calculator.html')); calc = 'calculator.html'; break; } }
+  // تطبيق علم المواريث المعتمد (يُقدَّم على حاسبة العروض)
+  if (CONFIG.calculator && exists(path.resolve(ROOT, CONFIG.calculator))) { fs.copyFileSync(path.resolve(ROOT, CONFIG.calculator), path.join(OUT, 'calculator.html')); calc = 'calculator.html'; }
+  if (!calc) for (const b of books) { const p = path.join(ROOT, b.dir, 'عروض', 'حاسبة المواريث.html'); if (exists(p)) { fs.copyFileSync(p, path.join(OUT, 'calculator.html')); calc = 'calculator.html'; break; } }
   if (!calc && CONFIG.calculatorFallback && exists(path.resolve(ROOT, CONFIG.calculatorFallback))) { fs.copyFileSync(path.resolve(ROOT, CONFIG.calculatorFallback), path.join(OUT, 'calculator.html')); calc = 'calculator.html'; }
 
   if (arg('--calc-url')) { calc = arg('--calc-url'); if (exists(path.join(OUT, 'calculator.html'))) fs.unlinkSync(path.join(OUT, 'calculator.html')); }
@@ -245,6 +292,11 @@ async function main() {
   corpus.forEach((c, i) => (c.i = i));
   fs.writeFileSync(path.join(OUT, 'data', 'corpus.json'), '[\n' + corpus.map((c) => JSON.stringify(c)).join(',\n') + '\n]');
   copyDir(SRC, OUT);
+  // المصطلحات: مرتبة هجائيًّا، ويُحذف المكرر في الدرس نفسه
+  const seenT = new Set();
+  const terms = glossary.filter((g) => { const k = g.b + g.l + bare(g.t); if (seenT.has(k)) return false; seenT.add(k); return true; })
+    .sort((x, y) => bare(x.t).replace(/^ال/, '').localeCompare(bare(y.t).replace(/^ال/, ''), 'ar'));
+  fs.writeFileSync(path.join(OUT, 'data', 'terms.json'), JSON.stringify(terms));
   fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
   console.log(`\nالموقع في ${rel(OUT) || OUT}: ${books.length} كتابًا، ${books.reduce((a, b) => a + b.lessons.length, 0)} درسًا، ${corpus.length} قطعة للبحث.`);
 }
