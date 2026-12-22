@@ -18,7 +18,7 @@ const slides = fs.readdirSync(deckDir).filter((f) => f.endsWith('.pptx')).reduce
 const memos = (function walk(d) { return fs.readdirSync(d, { withFileTypes: true }).reduce((a, e) => a + (e.isDirectory() ? walk(path.join(d, e.name)) : 1), 0); })(path.join(ROOT, 'مذكرات'));
 
 const stats = [[AR(N), 'درسًا + تقويم شامل'], [AR(ex), 'شريحة تفسير'], [AR(qs), 'سؤالًا تفاعليًّا'], [AR(maps), 'تشجيرًا'], [AR(slides), 'شريحة تفاعلية'], [AR(memos), 'ملف مذكرة']];
-const row = (i) => `<tr><td class="n">${AR(i + 1)}</td><td>${T[i]}</td><td class="q">${!PLAN[i].ayat ? ['مقدمة'][i] || '' : PLAN[i].ayat.startsWith('1:') ? 'الفاتحة' : AR(((a) => a[0] === a[1] ? a[0] : a.join('–'))(PLAN[i].ayat.replace(/\d+:/g, '').split('-')))}</td></tr>`;
+const row = (i) => `<tr><td class="n">${AR(i + 1)}</td><td>${T[i]}</td><td class="q">${!PLAN[i].ayat ? 'مقدمة' : PLAN[i].ayat.startsWith('1:') ? 'الفاتحة' : AR(((a) => a[0] === a[1] ? a[0] : a.join('–'))(PLAN[i].ayat.replace(/\d+:/g, '').split('-')))}</td></tr>`;
 const tbl = (a, b) => `<table><tr><th>#</th><th>الدرس</th><th>الآيات</th></tr>${Array.from({ length: b - a }, (_, k) => row(a + k)).join('')}${b === N ? `<tr><td class="n">${AR(N + 1)}</td><td>التقويم الشامل</td><td class="q">الكل</td></tr>` : ''}</table>`;
 const files = [
   ['عروض PowerPoint تفاعلية', 'الآيات بالرسم العثماني، المعنى الإجمالي والغريب والقراءات وأسباب النزول، تفسير الآيات آية آية، الفوائد والبلاغة، التشجير، التقويم، ونموذج الإجابة.'],
