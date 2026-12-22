@@ -38,7 +38,7 @@ const BLD = extractObject(path.join(DECK, 'build.js'), 'BOOKS');
 const EXTRA = CONFIG.books || {};
 
 // ترتيب الفنون في الصفحة الرئيسة
-const FAN_ORDER = ['العقيدة', 'الأذكار', 'الفقه', 'الفرائض', 'أصول الفقه', 'مصطلح الحديث', 'التجويد', 'اللغة'];
+const FAN_ORDER = ['التفسير', 'العقيدة', 'الأذكار', 'الفقه', 'الفرائض', 'أصول الفقه', 'مصطلح الحديث', 'التجويد', 'اللغة'];
 // علوم اللغة يجمعها فن واحد «اللغة»، وفروعه تظهر شارةً على الكتاب وتصفيةً فرعية (بطلب الشيخ 2026-12-14).
 const BRANCH = { 'النحو': 'اللغة', 'الصرف': 'اللغة', 'البلاغة': 'اللغة', 'متن اللغة': 'اللغة' };
 const BR_ORDER = ['النحو', 'الصرف', 'البلاغة', 'متن اللغة'];
@@ -94,10 +94,12 @@ function resolveAyat(x) {
 
 function normLesson(L, key) {
   const out = { no: L.no, title: L.title, part: L.part || '', comp: !!L.comprehensive, label: L.label || '', goals: L.goals || [] };
-  if (L.nazm) out.matn = { kind: 'nazm', from: L.nazmFrom || 1, lines: L.nazm, notes: (L.nazmNotes || []).map((n) => ({ b: n.b, t: n.t })) };
+  // كتب التفسير: «المتن» هو الآيات نفسها بالرسم العثماني مع أرقامها
+  if (L.ayat) out.matn = { kind: 'ayat', lines: L.ayat.map((sp) => { const a = ayah(sp.ref, sp.words); return a ? `${a.text} ﴿${AR(Number(sp.ref.split(':')[1]))}﴾` : ''; }) };
+  else if (L.nazm) out.matn = { kind: 'nazm', from: L.nazmFrom || 1, lines: L.nazm, notes: (L.nazmNotes || []).map((n) => ({ b: n.b, t: n.t })) };
   else if (L.matn) out.matn = { kind: L.qa ? 'qa' : 'prose', lines: L.matn };
   if (L.hawamish) out.hawamish = L.hawamish;
-  if (L.summary) out.summary = L.summary.map((s) => ({ title: s.title, lead: s.lead, def: s.def, madhab: !!s.madhab, items: s.cards || s.rows || [], note: s.note, noteTitle: s.noteTitle }));
+  if (L.summary) out.summary = [...L.summary, ...(L.sumAfter || [])].map((s) => ({ title: s.title, lead: s.lead, def: s.def, madhab: !!s.madhab, items: s.cards || s.rows || [], note: s.note, noteTitle: s.noteTitle }));
   if (L.examples) out.examples = L.examples.map((e) => {
     const o = { shahid: e.shahid, note: e.note, rows: e.rows };
     if (e.quran) { const a = ayah(e.quran, e.words); Object.assign(o, { kind: 'quran', text: a ? a.text : '', ref: a ? a.ref : e.quran }); }

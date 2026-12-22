@@ -247,9 +247,10 @@ route(/^lesson-([a-z0-9]+)-(\d+)$/, async (key, no) => {
   if (L.matn) {
     let h;
     if (L.matn.kind === 'nazm') h = L.matn.lines.map((ln, k) => `<div class="bayt" id="m-${k}"><span class="bn">${AR(L.matn.from + k)}</span>${(Array.isArray(ln) ? ln : [ln, '']).map((s) => `<span>${md(s)}</span>`).join('')}</div>`).join('') + (L.matn.notes && L.matn.notes.length ? `<div class="notes">${L.matn.notes.map((n) => `<div>البيت ${AR(n.b)}: ${md(n.t)}</div>`).join('')}</div>` : '');
+    else if (L.matn.kind === 'ayat') h = `<p class="ayat">${L.matn.lines.map((p, k) => `<span id="m-${k}">${esc(p)}</span>`).join(' ')}</p>`;
     else h = L.matn.lines.map((p, k) => `<p id="m-${k}"${L.matn.kind === 'qa' && /^\*\*س/.test(p) ? ' class="qa-q"' : ''}>${md(p)}</p>`).join('');
     if (L.hawamish && L.hawamish.length) h += `<div class="notes">${L.hawamish.map((x) => `<div>${md(x)}</div>`).join('')}</div>`;
-    S.push(['matn', L.matn.kind === 'nazm' ? 'نص المنظومة' : L.matn.kind === 'qa' ? 'نص الكتاب' : 'نص المتن', 'matn', `<div class="card matn">${h}</div>`]);
+    S.push(['matn', L.matn.kind === 'nazm' ? 'نص المنظومة' : L.matn.kind === 'ayat' ? 'الآيات' : L.matn.kind === 'qa' ? 'نص الكتاب' : 'نص المتن', 'matn', `<div class="card matn">${h}</div>`]);
   }
   if (L.summary && L.summary.length) S.push(['sum', 'الشرح', 'sum', `<div class="sum">${L.summary.map((s, k) => `<div class="card sblock" id="u-${k}"><h3>${md(s.title)}</h3>${s.lead ? `<p class="ld">${md(s.lead)}</p>` : ''}${s.def ? `<div class="def">${md(s.def)}</div>` : ''}${s.items.length ? `<ul class="items${s.madhab ? ' mad' : ''}">${s.items.map((it) => `<li><b class="h">${md(it.h)}</b>${md(it.p)}</li>`).join('')}</ul>` : ''}${s.note ? `<div class="note">${s.noteTitle ? `<b class="nt">${md(s.noteTitle)}: </b>` : ''}${md(s.note)}</div>` : ''}</div>`).join('')}</div>`]);
   if (L.examples && L.examples.length) S.push(['ev', 'الأدلة والشواهد', 'ev', L.examples.map((e, k) => `<div class="ev ${e.kind}" id="e-${k}">${e.shahid ? `<span class="sh">${md(e.shahid)}</span>` : ''}<div class="txt">${e.kind === 'quran' ? `﴿${esc(e.text)}﴾` : e.kind === 'poem' ? (Array.isArray(e.text) ? e.text.map(esc).join(' &nbsp;…&nbsp; ') : esc(e.text)) : `«${esc(e.text)}»`}</div><div class="ref">${e.kind === 'quran' ? 'سورة ' : ''}${esc(Array.isArray(e.ref) ? e.ref.join('، ') : e.ref || '')}</div>${e.note ? `<p style="margin:6px 0 0">${md(e.note)}</p>` : ''}${e.rows ? tableHTML(['الكلمة', 'الشاهد', 'الإعراب'].slice(0, e.rows[0].length), e.rows) : ''}</div>`).join('')]);
@@ -362,7 +363,7 @@ function atoms(L) {
   (L.quiz || []).forEach((q, qi) => {
     const base = { l: L.no, lt: L.title, comp: !!L.comp };
     if (q.type === 'mcq' && q.opts) out.push({ ...base, id: `${L.no}.${qi}`, kind: 'mcq', q: q.q, ayah: q.ayah, opts: q.opts, a: q.a, why: q.why });
-    else if (q.type === 'tf' && q.items) q.items.forEach((it, k) => out.push({ ...base, id: `${L.no}.${qi}.${k}`, kind: 'tf', q: it.s, ok: !!it.ok, fix: it.fix, ayah: q.ayah }));
+    else if (q.type === 'tf' && q.items) q.items.forEach((it, k) => out.push({ ...base, id: `${L.no}.${qi}.${k}`, kind: 'tf', q: it.s, ok: !!it.ok, fix: it.fix, why: it.why, ayah: q.ayah }));
     else if (q.slots) q.slots.forEach((s, k) => out.push({ ...base, id: `${L.no}.${qi}.${k}`, kind: 'self', lead: q.q, q: s.label, a: s.a, ayah: q.ayah }));
     else if (q.items) q.items.forEach((it, k) => out.push({ ...base, id: `${L.no}.${qi}.${k}`, kind: 'self', lead: q.q, q: it.ask || it.s || '', a: it.a || '', ayah: it.ayah || q.ayah }));
   });
@@ -448,7 +449,7 @@ function runTest(b, key, qs) {
       if (res[i] !== null) return; res[i] = ok;
       $$('.opt', c).forEach((o) => { o.disabled = true; if (!o.classList.contains('self') && o.dataset.ok === '1') o.classList.add('ok'); });
       if (btn.classList.contains('self')) btn.classList.add(ok ? 'ok' : 'bad'); else if (!ok) btn.classList.add('bad');
-      const fb = x.kind === 'mcq' ? (x.why ? md(x.why) : '') : x.kind === 'tf' ? (!x.ok && x.fix ? `الصواب: ${md(x.fix)}` : '') : '';
+      const fb = x.kind === 'mcq' ? (x.why ? md(x.why) : '') : x.kind === 'tf' ? (!x.ok && x.fix ? `الصواب: ${md(x.fix)}` : x.why ? md(x.why) : '') : '';
       $('.tfb', c).innerHTML = x.kind === 'self' ? `<b class="${ok ? 'good' : 'nope'}">${ok ? 'أحسنت' : 'راجعه في الدرس'}</b>` : `<b class="${ok ? 'good' : 'nope'}">${ok ? 'أحسنت' : 'الجواب الصحيح مُعلَّم بالأخضر'}</b>${fb ? `<span>${fb}</span>` : ''}`;
       c.classList.add(ok ? 'is-ok' : 'is-bad'); prog();
     };
