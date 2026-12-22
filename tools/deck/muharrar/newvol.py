@@ -8,7 +8,8 @@ spec.json:
    "suras": [5], "pdf": "at-tafsir al-muharrar 04  (sura al-Maida).pdf", "edition": "ط١ ١٤٣٧هـ/٢٠١٦م",
    "intro": [7, 10],                       # صفحات التعريف بالسورة (مطبوعة)؛ لمجلد متعدد السور: [[سورة، من، إلى], ...]
    "sections": [[5, 1, 2, 11], ...],       # [سورة، من آية، إلى آية، أول صفحة مطبوعة]
-   "end": 622}                             # آخر صفحة مطبوعة قبل الفهرس
+   "end": 622,                             # آخر صفحة مطبوعة قبل الفهرس
+   "offset": 2}                            # صفحة PDF = المطبوعة + offset (افحص ترويسة صفحة)
 """
 import json, os, re, sys
 
@@ -34,7 +35,7 @@ ent.sort(key=lambda e: e['start'])
 plan = []
 for i, e in enumerate(ent):
     en = ent[i + 1]['start'] - 1 if i + 1 < len(ent) else S['end']
-    plan.append({'no': i + 1, 'title': e['title'], 'ayat': e['ayat'], 'sura': e['sura'], 'printed': f"{e['start']}-{en}", 'from': e['start'] + 2, 'to': en + 2})
+    plan.append({'no': i + 1, 'title': e['title'], 'ayat': e['ayat'], 'sura': e['sura'], 'printed': f"{e['start']}-{en}", 'from': e['start'] + S.get('offset', 2), 'to': en + S.get('offset', 2)})
 json.dump(plan, open(os.path.join(O, 'plan.json'), 'w'), ensure_ascii=False, indent=1)
 N = len(plan)
 
