@@ -81,6 +81,8 @@ const BOOKS = {
     note: 'ثبّت الخطوط من مجلد <b>التحفة-السنية/خطوط</b> مرة واحدة على جهاز العرض.',
     src: 'المنظومة: «تسهيل الطرقات» للعمريطي (ت بعد ٩٨٩هـ) بنص طبعة «شرح نظم الورقات» للشيخ ابن عثيمين وفروق النسخ في الهامش، والشرح منه' },
 };
+// سجل الكتب تستعمله أدوات أخرى (tree-pdf.js) بلا توليد الفهرس
+if (require.main !== module) { module.exports = { BOOKS }; return; }
 const BK = BOOKS[process.argv[2] || 'tuhfa'];
 const root = path.join(__dirname, '..', '..', BK.dir);
 const files = fs.readdirSync(path.join(__dirname, BK.lessons)).filter((f) => /^\d+\.js$/.test(f)).sort();
@@ -88,6 +90,8 @@ const lessons = files.map((f) => require(path.join(__dirname, BK.lessons, f)));
 const fname = (L) => `${String(L.no).padStart(2, '0')} - ${L.title.replace(/\s*:\s*/g, ' - ')}`;
 const deck = (L) => `عروض/${fname(L)}.pptx`;
 const memoLink = (L) => (fs.existsSync(path.join(root, 'مذكرات/PDF/غير محلولة', fname(L) + '.pdf')) ? ` <a class="memo" title="مذكرة الطالب PDF" href="${encodeURI(`مذكرات/PDF/غير محلولة/${fname(L)}.pdf`)}">📄 المذكرة</a>` : '');
+const mapLink = (L) => (fs.existsSync(path.join(root, 'تشجير', fname(L) + '.pdf')) ? ` <a class="memo tj" title="التشجير للطباعة PDF" href="${encodeURI(`تشجير/${fname(L)}.pdf`)}">🌿 التشجير</a>` : '');
+const mapBook = `تشجير/التشجير مجمّعًا - ${BK.short}.pdf`;
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const groups = [];
 for (const L of lessons.filter((l) => !l.comprehensive)) {
@@ -96,7 +100,7 @@ for (const L of lessons.filter((l) => !l.comprehensive)) {
   g.items.push(L);
 }
 const comp = lessons.find((l) => l.comprehensive);
-const li = (L) => `      <li><a href="${encodeURI(deck(L))}"><span class="num">${AR(L.no)}</span>${esc(L.title)}<small>عرض PowerPoint</small></a>${memoLink(L)}</li>`;
+const li = (L) => `      <li><a href="${encodeURI(deck(L))}"><span class="num">${AR(L.no)}</span>${esc(L.title)}<small>عرض PowerPoint</small></a>${memoLink(L)}${mapLink(L)}</li>`;
 const books = ['غير محلولة', 'محلولة'].map((k) => `مذكرات/مذكرات الطالب - ${BK.short} (${k})`).filter((b) => fs.existsSync(path.join(root, b + '.pdf')));
 const html = `<!doctype html>
 <html lang="ar" dir="rtl">
@@ -108,7 +112,7 @@ const html = `<!doctype html>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${BK.css}">
-<style>.toc li{position:relative}.toc li>a:first-child{padding-bottom:30px;height:100%;box-sizing:border-box}.toc a.memo{position:absolute;left:12px;bottom:8px;padding:2px 10px!important;border-radius:99px!important;font-size:.78em;background:#eef7f2;border:1px solid #bfe0cf!important;box-shadow:none!important;min-height:0!important;height:auto!important;display:inline-block!important;line-height:1.5}</style>
+<style>.toc li{position:relative}.toc li>a:first-child{padding-bottom:30px;height:100%;box-sizing:border-box}.toc a.memo{position:absolute;left:12px;bottom:8px;padding:2px 10px!important;border-radius:99px!important;font-size:.78em;background:#eef7f2;border:1px solid #bfe0cf!important;box-shadow:none!important;min-height:0!important;height:auto!important;display:inline-block!important;line-height:1.5}${fs.existsSync(path.join(root, mapBook)) ? '.toc a.memo.tj{left:auto;right:12px;background:#fff6dd;border-color:#ecd59a!important}' : ''}</style>
 </head>
 <body>
 <header class="top">
@@ -122,7 +126,7 @@ const html = `<!doctype html>
   <section class="block">
     <p style="margin:0">${BK.note}</p>
 ${books.length ? `    <p style="margin:.6em 0 0">📘 مذكرات الطالب مجمّعة للطباعة: ${books.map((b) => `<a href="${encodeURI(b + '.pdf')}">${esc(b.split('(')[1].replace(')', ''))}</a>`).join(' · ')}</p>` : ''}
-  </section>
+${fs.existsSync(path.join(root, mapBook)) ? `    <p style="margin:.6em 0 0">🌿 التشجير مجمّعًا للطباعة: <a href="${encodeURI(mapBook)}">كل الدروس في ملف واحد</a></p>\n` : ''}  </section>
 ${groups.map((g) => `  <section class="block toc-group">
     <h2 class="sec">${esc(g.part)}</h2>
     <ul class="toc">

@@ -434,3 +434,14 @@ a.hit:focus-visible{outline:3px solid var(--au)}
 @media(max-width:600px){.tsticky{top:96px;flex-wrap:wrap}.tsticky #tprog{white-space:normal}}
 
 .matn .ayat{font-family:var(--qr);font-size:26px;line-height:2.4;text-align:justify;color:var(--gd);margin:0}
+
+/* قسم التشجير */
+.mbooks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.mbook{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.mbook h2{font-family:var(--ruq);font-size:26px;line-height:1.5;margin:0}.mbook h2 a{text-decoration:none}
+.mbook .small{margin:0 0 10px}.mbook .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.mfan{background:var(--as);color:light-dark(#7a5615,var(--ab));border-radius:99px;padding:2px 12px;font-size:13.5px;font-weight:700}
+.les .mt span+span::before{content:"• ";color:var(--au)}
+.les .pv{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px}
+.pv .tsheet{border:1px solid var(--line);border-radius:6px;box-shadow:var(--sh)}
+@media(max-width:700px){.nav a{flex:none;padding-inline:8px;font-size:14.5px}}
