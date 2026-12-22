@@ -478,9 +478,10 @@ route(/^test-([a-z0-9]+)(?:-(\d+))?$/, async (key, no) => {
 
 // إجابة الإكمال: تُقارن بلا تشكيل ولا همزات ولا «ال» التعريف، فلا يُخطَّأ الطالب لاختلاف الرسم.
 const fillNorm = (s) => String(s).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^\u0621-\u064a0-9\s]/g, ' ').trim().split(/\s+/).map((w) => w.replace(/^وال(?=..)/, '').replace(/^ال(?=..)/, '')).join(' ');
-// الفراغات المتعددة تُقبل بأي ترتيب، ولا تُحسب الكلمة الواحدة مرتين.
-function fillOK(blanks, vals) {
+// الفراغات المتعددة تُقبل بأي ترتيب إلا إذا كان المعنى يتغير به (ord)، ولا تُحسب الكلمة الواحدة مرتين.
+function fillOK(blanks, vals, ord) {
   const left = blanks.map((alts) => alts.map(fillNorm));
+  if (ord) return vals.every((v, i) => { const n = fillNorm(v); return !!n && left[i].includes(n); });
   return vals.every((v) => { const n = fillNorm(v); const i = n ? left.findIndex((alts) => alts.includes(n)) : -1; if (i < 0) return false; left.splice(i, 1); return true; });
 }
 const fillText = (x) => { let i = 0; return md(x.q).replace(/\{\}/g, () => `<b class="fans-w">${esc(x.blanks[i++][0])}</b>`); };
@@ -533,7 +534,7 @@ function runTest(b, key, qs, opt = {}) {
     $$('.opt', c).forEach((o) => o.onclick = () => done(o.dataset.ok === '1', o));
     const fc = $('.fchk', c), fins = $$('.fin', c);
     if (fc) {
-      const check = () => { const e = fins.find((f) => !f.value.trim()); if (e) { e.focus(); return; } fc.hidden = true; done(fillOK(x.blanks, fins.map((f) => f.value)), null); };
+      const check = () => { const e = fins.find((f) => !f.value.trim()); if (e) { e.focus(); return; } fc.hidden = true; done(fillOK(x.blanks, fins.map((f) => f.value), x.ord), null); };
       fc.onclick = check; fins.forEach((f, k) => f.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); fins[k + 1] ? fins[k + 1].focus() : check(); } });
     }
     const rv = $('.reveal', c); rv && (rv.onclick = () => { rv.hidden = true; $('.tans', c).hidden = false; });
