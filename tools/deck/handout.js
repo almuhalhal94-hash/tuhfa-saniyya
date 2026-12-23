@@ -41,7 +41,15 @@ const FONTS = `
 @font-face{font-family:Amiri;src:url('${font('Amiri-Regular.ttf')}');font-weight:400}
 @font-face{font-family:Amiri;src:url('${font('Amiri-Bold.ttf')}');font-weight:700}
 @font-face{font-family:Ruqaa;src:url('${font('ArefRuqaa-Bold.ttf')}')}
-@font-face{font-family:Hafs;src:url('${font('UthmanicHafs1Ver18.woff2')}')}`;
+@font-face{font-family:Hafs;src:url('${font('UthmanicHafs1Ver18.woff2')}')}
+@font-face{font-family:"Quran Web";src:url('${font('AmiriQuran-Regular.woff2')}')}
+.aya{font-family:"Quran Web",Amiri;font-size:1.08em;font-weight:400;font-synthesis:none;line-height:1.4}`;
+// وصل الحروف قبل الطباعة (المصدر tools/site/src/arabic.js): الآية داخل الكلام بخط الآيات كاملة. مواضع خط حفص سليمة فتُترك.
+const joinArabic = async (page, skip = '.q,.hafs') => {
+  const src = fs.readFileSync(path.join(__dirname, '../site/src/arabic.js'), 'utf8').split('export function watchArabic')[0].replace(/^export /gm, '');
+  await page.evaluate(`(() => { ${src}; joinArabic(document.body, ${JSON.stringify(skip)}); })()`);
+  await page.evaluate(() => document.fonts.ready);
+};
 
 // ---------- المحتوى (مشترك بين الأنماط) ----------
 function content(L, style) {
@@ -318,7 +326,7 @@ ${t.cover(L)}${content(L, style)}
 <div class="foot">نسأل اللهَ أن يجعله خالصًا لوجهه الكريم</div></body></html>`;
 }
 
-module.exports = { AR, esc, md, ayah, FONTS, BRANCH, LETTERS };
+module.exports = { AR, esc, md, ayah, FONTS, BRANCH, LETTERS, joinArabic };
 
 if (require.main === module) (async () => {
   const [no, which = 'all'] = process.argv.slice(2);

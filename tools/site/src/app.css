@@ -5,6 +5,8 @@ PICTURE: البحث في قلب الواجهة فوق الشريط الأخضر�
 COLOUR and TYPE: أخضر #0a6e4b/#053524، ذهبي #b8862b/#e9b44c، ورق #fbf8f0؛ العناوين Aref Ruqaa، النص Tajawal، المتون Amiri، الآيات Amiri Quran.
 LAYOUT: عمود حتى 1200px؛ شبكة كتب تتدرج من عمود إلى أربعة؛ صفحة الدرس بفهرس جانبي على الحاسب وشرائح أعلى على الجوال.
 */
+/* خط الآيات مستضاف مع الموقع. اختير على خط حفص (المجمع) لأن Safari يُسقط بعض حركات الثاني ويرفع سطره. */
+@font-face{font-family:"Quran Web";src:url(fonts/quran.woff2) format("woff2");font-display:swap}
 :root{color-scheme:light dark;
   --g:#0a6e4b;--gd:#053524;--gx:#03271a;--gs:light-dark(#e6f2ec,#12372a);
   --au:#b8862b;--ab:#e9b44c;--as:light-dark(#fff3d1,#3a2f14);
@@ -12,7 +14,7 @@ LAYOUT: عمود حتى 1200px؛ شبكة كتب تتدرج من عمود إلى
   --mut:light-dark(#5b6b63,#9fb2a8);--line:light-dark(#e6dfcd,#244236);--hl:light-dark(#fde7a3,#5a4513);
   --ok:light-dark(#0a7a4b,#5fd39b);--bad:light-dark(#b3261e,#ff8a80);
   --r:16px;--sh:0 1px 2px rgb(0 0 0/.05),0 6px 20px -8px rgb(5 53 36/.18);
-  --ruq:"Aref Ruqaa","Amiri",serif;--ui:"Tajawal","Segoe UI",Tahoma,sans-serif;--cl:"Amiri","Traditional Arabic",serif;--qr:"Amiri Quran","Amiri",serif}
+  --ruq:"Aref Ruqaa","Amiri",serif;--ui:"Tajawal","Segoe UI",Tahoma,sans-serif;--cl:"Amiri","Traditional Arabic",serif;--qr:"Quran Web","Amiri",serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -26,6 +28,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .wrap{max-width:1200px;margin-inline:auto;padding-inline:max(4vw,16px)}
 .small{font-size:14px;color:var(--mut)}
 .ruq{font-family:var(--ruq)}
+/* آية داخل كلام: كلها بخط المصحف حتى لا تتقطع حروفها (arabic.js) */
+.aya{font-family:var(--qr);font-size:1.1em;font-weight:400;font-synthesis:none;line-height:1.5}
+.ay .aya,.ayat .aya,.ev.quran .txt .aya{font-size:inherit;line-height:inherit}
 svg.i{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* الشريط العلوي */

@@ -119,6 +119,14 @@ const BOOKS = {
     ex: { quran: 'شاهد من القرآن الكريم', hadith: 'شاهد من الحديث النبوي', poem: 'شاهد من الشعر العربي' },
     noteLbl: 'الشاهد',
   },
+  jazari: {
+    name: 'المقدمة الجزرية', author: 'للإمام محمد بن محمد ابن الجزري (ت ٨٣٣هـ)', short: 'الجزرية', dir: 'الجزرية',
+    // التشجير قبل التقويم (الترتيب المعتمد للمتون الجديدة)
+    sec: { matn: 'نص المنظومة', sum: 'الشرح', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'الشرح', ex: 'الشواهد القرآنية', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'تطبيق من القرآن الكريم', hadith: 'من الحديث النبوي', poem: 'من النظم' },
+    noteLbl: 'الشاهد', rowsHdr: ['الكلمة', 'الحكم', 'بيانه'], reveal: 'اضغط هنا لإظهار الإجابة',
+  },
   bayquniyya: {
     name: 'المنظومة البيقونية في مصطلح الحديث', author: 'لعمر بن محمد البيقوني الدمشقي (ت نحو ١٠٨٠هـ)', short: 'البيقونية', dir: 'البيقونية',
     // التشجير قبل التقويم (اعتمده المعلم ٢٠٢٦-١١-٢٩، وهو الترتيب الافتراضي للمتون القادمة)
@@ -450,6 +458,20 @@ function runs(str, base, accent) {
   return out;
 }
 
+// كل كلمة قرآنية داخل الكلام قطعة مستقلة بخط أميري، وإلا تقطعت حروفها (Tajawal بلا علامات الرسم العثماني)
+const { splitQuran } = require('../site/src/arabic.js');
+function quranText(text) {
+  const src = Array.isArray(text) ? text : typeof text === 'string' ? [{ text, options: {} }] : null;
+  if (!src) return text;
+  const out = src.flatMap((r) => {
+    if (typeof r.text !== 'string') return [r];
+    const p = splitQuran(r.text); if (!p.some((x) => x.q)) return [r];
+    const { breakLine, ...o } = r.options || {};
+    return p.map((x, i) => ({ text: x.t, options: { ...o, ...(x.q ? { fontFace: 'Amiri' } : {}), ...(breakLine && i === p.length - 1 ? { breakLine } : {}) } }));
+  });
+  return out.length === src.length ? text : out;
+}
+
 async function build(lessonFile, outDir) {
   const L = require(path.resolve(lessonFile));
   const BK = BOOKS[L.book || 'tuhfa'];
@@ -499,7 +521,7 @@ async function build(lessonFile, outDir) {
   // الهوامش تُكتب هنا بالبوصة وبترتيب CSS [أعلى، يمين، أسفل، يسار]،
   // وpptxgenjs يقرؤها بالنقاط وبترتيب [يسار، يمين، أسفل، أعلى]
   const pts = (m) => (Array.isArray(m) ? [m[3], m[1], m[2], m[0]].map((v) => v * 72) : m * 72);
-  const T = (text, o) => { const n = o.objectName || name(); cur.slide.addText(text, { isTextBox: true, rtlMode: true, lang: 'ar-SA', fontFace: BODY, align: 'right', valign: 'middle', ...o, margin: pts(o.margin ?? 0.08), objectName: n }); return n; };
+  const T = (text, o) => { const n = o.objectName || name(); cur.slide.addText(quranText(text), { isTextBox: true, rtlMode: true, lang: 'ar-SA', fontFace: BODY, align: 'right', valign: 'middle', ...o, margin: pts(o.margin ?? 0.08), objectName: n }); return n; };
   const S = (shape, o) => { const n = name(); cur.slide.addShape(shape, { ...o, objectName: n }); return n; };
   const I = (o) => { const n = name(); cur.slide.addImage({ ...o, objectName: n }); return n; };
   const step = (items, opt = {}) => cur.m.steps.push({ auto: !!opt.auto, items });
@@ -746,7 +768,7 @@ async function build(lessonFile, outDir) {
       }
       g.forEach(([a, b], k) => {
         const y = 1.47 + k * rh;
-        const num = T(AR(no++), { shape: pres.shapes.OVAL, x: 12.12, y: y + rh / 2 - 0.25, w: 0.5, h: 0.5, fill: { color: C.cream }, line: { color: C.goldL, width: 1 }, color: C.gold, fontSize: 14, bold: true, align: 'center', margin: 0 });
+        const num = T(AR(no++), { shape: pres.shapes.OVAL, x: 12.12, y: y + rh / 2 - 0.25, w: 0.5, h: 0.5, fill: { color: C.cream }, line: { color: C.goldL, width: 1 }, color: C.gold, fontSize: no > 100 ? 11 : 14, bold: true, align: 'center', margin: 0, wrap: false });
         const sadr = T(a, { x: 6.75, y, w: 5.25, h: rh, fontFace: 'Amiri', fontSize: pt, bold: true, color: C.dark, align: 'center', margin: 0 });
         const ajz = T(b, { x: 0.75, y, w: 5.25, h: rh, fontFace: 'Amiri', fontSize: pt, bold: true, color: C.dark, align: 'center', margin: 0 });
         const orn = T('۞', { x: 6.08, y, w: 0.6, h: rh, fontSize: 14, color: C.goldL, align: 'center', margin: 0 });

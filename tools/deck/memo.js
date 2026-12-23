@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 const D = require('/opt/node22/lib/node_modules/docx');
-const { AR, esc, md, ayah, FONTS, BRANCH, LETTERS } = require('./handout');
+const { AR, esc, md, ayah, FONTS, BRANCH, LETTERS, joinArabic } = require('./handout');
 
 // إعدادات الكتب: الاسم، ومجلد الإخراج، ومجلد بيانات الدروس، وعناوين الأقسام
 const BOOKS = {
@@ -34,6 +34,8 @@ const BOOKS = {
     sec: { matn: ['اقرأ المتن', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأدلة', 'من القرآن الكريم والسنة النبوية'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   shudhur: { hadithLead: '', name: 'شذور الذهب في معرفة كلام العرب', short: 'شذور الذهب', dir: 'شذور-الذهب', lessons: 'shudhur', subject: 'في النحو', unit: 'درسًا', noteLbl: 'الشاهد',
     sec: { matn: ['اقرأ المتن', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الشواهد', 'شواهد معربة'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
+  jazari: { hadithLead: '', name: 'المقدمة الجزرية', short: 'الجزرية', dir: 'الجزرية', lessons: 'jazari', subject: 'في علم التجويد', unit: 'درسًا', noteLbl: 'الشاهد',
+    sec: { matn: ['اقرأ المنظومة', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الشواهد', 'من القرآن والسنة'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   bayquniyya: { hadithLead: '', name: 'المنظومة البيقونية في مصطلح الحديث', short: 'البيقونية', dir: 'البيقونية', lessons: 'bayquniyya', subject: 'في مصطلح الحديث', unit: 'درسًا', noteLbl: 'وجه التمثيل',
     sec: { matn: ['اقرأ المنظومة', ''], sum: ['افهم', 'الشرح'], ex: ['تأمّل الأمثلة', 'أمثلة حديثية بمصادرها'], map: ['التشجير', 'الدرس في نظرة واحدة'], quiz: ['طبّق', 'أسئلة على نمط اختبار المستويات'] } },
   qutrub: { hadithLead: '', name: 'نظم مثلث قطرب', short: 'مثلث قطرب', dir: 'مثلث-قطرب', lessons: 'qutrub', subject: 'في اللغة', unit: 'درسًا', noteLbl: 'الشاهد',
@@ -366,7 +368,10 @@ const FN = { body: 'Tajawal', amiri: 'Amiri', ruqaa: 'Aref Ruqaa' };
 const W = 10200; // عرض المحتوى DXA
 const NOB = { style: D.BorderStyle.NONE, size: 0, color: 'FFFFFF' };
 const NOBORDERS = { top: NOB, bottom: NOB, left: NOB, right: NOB, insideHorizontal: NOB, insideVertical: NOB };
-const R = (text, o = {}) => new D.TextRun({
+// كل كلمة قرآنية داخل الكلام قطعة مستقلة بخط أميري المضمَّن، وإلا تقطعت حروفها (Tajawal بلا علامات الرسم العثماني)
+const { splitQuran } = require('../site/src/arabic.js');
+const R = (text, o = {}) => splitQuran(String(text)).map((x) => R1(x.t, x.q ? { ...o, font: FN.amiri } : o));
+const R1 = (text, o = {}) => new D.TextRun({
   text, rightToLeft: true, font: { ascii: o.font || FN.body, hAnsi: o.font || FN.body, cs: o.font || FN.body },
   size: (o.size || 11) * 2, sizeComplexScript: (o.size || 11) * 2, bold: !!o.bold, boldComplexScript: !!o.bold,
   color: T(o.color || '#1f2a24'), shading: o.bg ? { type: D.ShadingType.CLEAR, fill: T(o.bg), color: 'auto' } : undefined, break: o.br,
@@ -384,7 +389,7 @@ const MR = (s, o = {}, boldColor) => {
   return out;
 };
 const Pp = (children, o = {}) => new D.Paragraph({
-  bidirectional: true, children, alignment: o.center ? D.AlignmentType.CENTER : o.both ? D.AlignmentType.BOTH : undefined,
+  bidirectional: true, children: children.flat(Infinity), alignment: o.center ? D.AlignmentType.CENTER : o.both ? D.AlignmentType.BOTH : undefined,
   spacing: { before: o.before || 0, after: o.after ?? 80, line: o.line || 300, lineRule: D.LineRuleType.AUTO }, keepNext: o.keepNext, keepLines: true,
   border: o.border, indent: o.indent, shading: o.bg ? { type: D.ShadingType.CLEAR, fill: T(o.bg), color: 'auto' } : undefined,
 });
@@ -683,18 +688,23 @@ const BOOK_CSS = `
 `;
 const pagesOf = (f) => Number(require('child_process').execFileSync('pdfinfo', [f]).toString().match(/Pages:\s+(\d+)/)[1]);
 
+// ‎--pdf: ملفات PDF فقط (بلا Word). ومع أرقام دروس: تُولَّد تلك الدروس ثم يُعاد بناء المجمّع من كل الدروس.
+const PDF_ONLY = process.argv.includes('--pdf');
+
 async function buildBook(browser, book, dirs) {
   const title = 'مذكرات الطالب';
   for (const solved of [false, true]) {
     // أرقام الصفحات من ملفات الدروس المنفردة (كل درس يبدأ بصفحة جديدة فالعدد نفسه)
-    let pg = 3;
-    const rows = book.map(({ P, base }) => {
+    let rows, total, subT, tocPages = 1;
+    for (;;) {
+    let pg = 2 + tocPages;
+    rows = book.map(({ P, base }) => {
       const n = pagesOf(path.join(ROOT, dirs['pdf' + +solved], `${base}${solved ? ' (محلولة)' : ''}.pdf`));
       const r = { P, page: pg }; pg += n; return r;
     });
-    const total = pg - 1;
+    total = pg - 1;
     const nL = book.filter((b) => !b.P.comprehensive).length, hasC = book.some((b) => b.P.comprehensive);
-    const subT = `${AR(nL)} ${BKC.unit} ${BKC.subject}${hasC ? ' والتقويم الشامل' : ''}`;
+    subT = `${AR(nL)} ${BKC.unit} ${BKC.subject}${hasC ? ' والتقويم الشامل' : ''}`;
     const cover = `<div class="bc"><div class="k">${BKC.name}</div><h1>${title}</h1>
       <h2>${subT}</h2><span class="tag${solved ? ' s' : ''}">نسخة ${KIND_NAME(solved)}</span>
       <div class="n">الاسم: ........................................  الصف: ....................</div>
@@ -705,11 +715,19 @@ async function buildBook(browser, book, dirs) {
     const page = await browser.newPage();
     await page.setContent(htmlPage(cover + toc + lessons, BOOK_CSS), { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
+    await joinArabic(page);
     const out = path.join(ROOT, `${title} - ${BKC.short} (${KIND_NAME(solved)}).pdf`);
     await page.pdf({ path: out, format: 'A4', preferCSSPageSize: true, printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>',
       footerTemplate: '<div style="width:100%;font-size:8px;color:#888;text-align:center;font-family:sans-serif"><span class="pageNumber"></span></div>' });
     await page.close();
+    // الفهرس قد يمتد أكثر من صفحة، فتُعاد الأرقام على عدد صفحاته الفعلي
+    const extra = pagesOf(out) - total;
+    if (extra > 0 && tocPages === 1) { tocPages += extra; continue; }
     console.log('📕', path.basename(out), pagesOf(out), 'صفحة (المتوقع', total + ')');
+
+    break;
+    }
+    if (PDF_ONLY) continue;
 
     // Word: غلاف + فهرس بأرقام صفحات حقلية (تُحدَّث عند الفتح) + الدروس كل درس في قسم مستقل
     const bm = (P) => `lesson${P.no}`;
@@ -736,7 +754,7 @@ async function buildBook(browser, book, dirs) {
 }
 
 (async () => {
-  const nums = process.argv.slice(2).filter((a, i, A) => a !== '--book' && A[i - 1] !== '--book').map(Number);
+  const nums = process.argv.slice(2).filter((a, i, A) => a !== '--book' && a !== '--pdf' && A[i - 1] !== '--book').map(Number);
   const all = fs.readdirSync(path.join(__dirname, BKC.lessons)).map((f) => parseInt(f)).filter((n) => !isNaN(n)).sort((a, b) => a - b);
   const dirs = { pdf0: 'PDF/غير محلولة', pdf1: 'PDF/محلولة', doc0: 'Word/غير محلولة', doc1: 'Word/محلولة' };
   Object.values(dirs).forEach((d) => fs.mkdirSync(path.join(ROOT, d), { recursive: true }));
@@ -749,15 +767,20 @@ async function buildBook(browser, book, dirs) {
       const page = await browser.newPage();
       await page.setContent(html(P, solved), { waitUntil: 'load' });
       await page.evaluate(() => document.fonts.ready);
+      await joinArabic(page);
       await page.pdf({ path: path.join(ROOT, dirs['pdf' + +solved], `${base}${solved ? ' (محلولة)' : ''}.pdf`), format: 'A4', preferCSSPageSize: true, printBackground: true, displayHeaderFooter: true,
         headerTemplate: '<span></span>', footerTemplate: '<div style="width:100%;font-size:8px;color:#888;text-align:center;font-family:sans-serif"><span class="pageNumber"></span> / <span class="totalPages"></span></div>' });
       await page.close();
     }
-    const img = await ayahImages(browser, P);
-    for (const solved of [false, true]) fs.writeFileSync(path.join(ROOT, dirs['doc' + +solved], `${base}${solved ? ' (محلولة)' : ''}.docx`), await docx(P, solved, img));
+    const img = PDF_ONLY ? null : await ayahImages(browser, P);
+    if (!PDF_ONLY) for (const solved of [false, true]) fs.writeFileSync(path.join(ROOT, dirs['doc' + +solved], `${base}${solved ? ' (محلولة)' : ''}.docx`), await docx(P, solved, img));
     book.push({ P, img, base });
     console.log('✓', base);
   }
-  if (!nums.length) await buildBook(browser, book, dirs);
+  if (PDF_ONLY && nums.length) {
+    book.length = 0;
+    for (const n of all) { const L = require(`./${BKC.lessons}/${pad(n)}.js`); book.push({ P: plan(L), base: `${pad(n)} - ${L.title.replace(/\s*:\s*/g, ' - ')}` }); }
+  }
+  if (!nums.length || PDF_ONLY) await buildBook(browser, book, dirs);
   await browser.close();
 })();
