@@ -16,6 +16,8 @@ for (let n = 1; n <= N; n++) {
   for (let k = 0; k < Math.min(per, qs.length); k++) { const x = qs[(n + k * 2 + (k * 2 >= qs.length ? 1 : 0)) % qs.length]; if (!mcq.some((y) => y.q === x.q)) mcq.push({ ...x, label: `من الدرس ${AR(n)}` }); }
   L.quiz.filter((x) => x.type === 'tf').forEach((x) => x.items.forEach((i) => (i.ok ? T : F).push(i)));
 }
+// spreadTf: توزيع العبارات على دروس الكتاب كلها بدل أوائلها
+if (M.spreadTf) for (const A of [T, F]) { const n = Math.min(16, A.length), s = Array.from({ length: n }, (_, i) => A[Math.floor((i * A.length) / n)]); A.splice(0, A.length, ...s); }
 // صح وخطأ: كل شريحة عبارتان صحيحتان وخاطئتان من دروس متباعدة
 const K = Math.min(8, Math.floor(T.length / 2), Math.floor(F.length / 2)), tfs = [];
 for (let k = 0; k < K; k++) {

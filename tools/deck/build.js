@@ -119,6 +119,14 @@ const BOOKS = {
     ex: { quran: 'شاهد من القرآن الكريم', hadith: 'شاهد من الحديث النبوي', poem: 'شاهد من الشعر العربي' },
     noteLbl: 'الشاهد',
   },
+  jazari: {
+    name: 'المقدمة الجزرية', author: 'للإمام محمد بن محمد ابن الجزري (ت ٨٣٣هـ)', short: 'الجزرية', dir: 'الجزرية',
+    // التشجير قبل التقويم (الترتيب المعتمد للمتون الجديدة)
+    sec: { matn: 'نص المنظومة', sum: 'الشرح', map: 'التشجير', quiz: 'التقويم', ans: 'نموذج الإجابة' },
+    chip: { sum: 'الشرح', ex: 'الشواهد القرآنية', quiz: 'نمط اختبار المستويات' },
+    ex: { quran: 'تطبيق من القرآن الكريم', hadith: 'من الحديث النبوي', poem: 'من النظم' },
+    noteLbl: 'الشاهد', rowsHdr: ['الكلمة', 'الحكم', 'بيانه'], reveal: 'اضغط هنا لإظهار الإجابة',
+  },
   bayquniyya: {
     name: 'المنظومة البيقونية في مصطلح الحديث', author: 'لعمر بن محمد البيقوني الدمشقي (ت نحو ١٠٨٠هـ)', short: 'البيقونية', dir: 'البيقونية',
     // التشجير قبل التقويم (اعتمده المعلم ٢٠٢٦-١١-٢٩، وهو الترتيب الافتراضي للمتون القادمة)
@@ -739,7 +747,7 @@ async function build(lessonFile, outDir) {
       }
       g.forEach(([a, b], k) => {
         const y = 1.47 + k * rh;
-        const num = T(AR(no++), { shape: pres.shapes.OVAL, x: 12.12, y: y + rh / 2 - 0.25, w: 0.5, h: 0.5, fill: { color: C.cream }, line: { color: C.goldL, width: 1 }, color: C.gold, fontSize: 14, bold: true, align: 'center', margin: 0 });
+        const num = T(AR(no++), { shape: pres.shapes.OVAL, x: 12.12, y: y + rh / 2 - 0.25, w: 0.5, h: 0.5, fill: { color: C.cream }, line: { color: C.goldL, width: 1 }, color: C.gold, fontSize: no > 100 ? 11 : 14, bold: true, align: 'center', margin: 0, wrap: false });
         const sadr = T(a, { x: 6.75, y, w: 5.25, h: rh, fontFace: 'Amiri', fontSize: pt, bold: true, color: C.dark, align: 'center', margin: 0 });
         const ajz = T(b, { x: 0.75, y, w: 5.25, h: rh, fontFace: 'Amiri', fontSize: pt, bold: true, color: C.dark, align: 'center', margin: 0 });
         const orn = T('۞', { x: 6.08, y, w: 0.6, h: rh, fontSize: 14, color: C.goldL, align: 'center', margin: 0 });
