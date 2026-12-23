@@ -75,7 +75,7 @@ export function joinArabic(root, skip) {
     const text = nodes.map((n) => n.nodeValue).join('');
     const runs = quranRuns(text);
     if (!runs.length) continue;
-    let at = 0;
+    let at = 0; // وسم خاص لا span، حتى لا تصيبه قواعد التنسيق المكتوبة لـspan في الصفحات
     for (const n of nodes) {
       const s = n.nodeValue, a0 = at; at += s.length;
       const mine = runs.map((r) => [Math.max(r.a - a0, 0), Math.min(r.z - a0, s.length)]).filter(([a, z]) => z > a);
@@ -83,7 +83,7 @@ export function joinArabic(root, skip) {
       const frag = document.createDocumentFragment(); let c = 0;
       for (const [a, z] of mine) {
         if (a > c) frag.append(s.slice(c, a));
-        const e = document.createElement('span'); e.className = 'aya'; e.textContent = show(s.slice(a, z)); frag.append(e); c = z;
+        const e = document.createElement('x-aya'); e.className = 'aya'; e.textContent = show(s.slice(a, z)); frag.append(e); c = z;
       }
       if (c < s.length) frag.append(s.slice(c));
       n.replaceWith(frag);

@@ -693,14 +693,16 @@ async function buildBook(browser, book, dirs) {
   const title = 'مذكرات الطالب';
   for (const solved of [false, true]) {
     // أرقام الصفحات من ملفات الدروس المنفردة (كل درس يبدأ بصفحة جديدة فالعدد نفسه)
-    let pg = 3;
-    const rows = book.map(({ P, base }) => {
+    let rows, total, subT, tocPages = 1;
+    for (;;) {
+    let pg = 2 + tocPages;
+    rows = book.map(({ P, base }) => {
       const n = pagesOf(path.join(ROOT, dirs['pdf' + +solved], `${base}${solved ? ' (محلولة)' : ''}.pdf`));
       const r = { P, page: pg }; pg += n; return r;
     });
-    const total = pg - 1;
+    total = pg - 1;
     const nL = book.filter((b) => !b.P.comprehensive).length, hasC = book.some((b) => b.P.comprehensive);
-    const subT = `${AR(nL)} ${BKC.unit} ${BKC.subject}${hasC ? ' والتقويم الشامل' : ''}`;
+    subT = `${AR(nL)} ${BKC.unit} ${BKC.subject}${hasC ? ' والتقويم الشامل' : ''}`;
     const cover = `<div class="bc"><div class="k">${BKC.name}</div><h1>${title}</h1>
       <h2>${subT}</h2><span class="tag${solved ? ' s' : ''}">نسخة ${KIND_NAME(solved)}</span>
       <div class="n">الاسم: ........................................  الصف: ....................</div>
@@ -716,8 +718,13 @@ async function buildBook(browser, book, dirs) {
     await page.pdf({ path: out, format: 'A4', preferCSSPageSize: true, printBackground: true, displayHeaderFooter: true, headerTemplate: '<span></span>',
       footerTemplate: '<div style="width:100%;font-size:8px;color:#888;text-align:center;font-family:sans-serif"><span class="pageNumber"></span></div>' });
     await page.close();
+    // الفهرس قد يمتد أكثر من صفحة، فتُعاد الأرقام على عدد صفحاته الفعلي
+    const extra = pagesOf(out) - total;
+    if (extra > 0 && tocPages === 1) { tocPages += extra; continue; }
     console.log('📕', path.basename(out), pagesOf(out), 'صفحة (المتوقع', total + ')');
 
+    break;
+    }
     if (PDF_ONLY) continue;
 
     // Word: غلاف + فهرس بأرقام صفحات حقلية (تُحدَّث عند الفتح) + الدروس كل درس في قسم مستقل
