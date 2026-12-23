@@ -317,6 +317,9 @@ async function main() {
   corpus.forEach((c, i) => (c.i = i));
   fs.writeFileSync(path.join(OUT, 'data', 'corpus.json'), '[\n' + corpus.map((c) => JSON.stringify(c)).join(',\n') + '\n]');
   copyDir(SRC, OUT);
+  // خط المصحف يُستضاف مع الموقع
+  fs.mkdirSync(path.join(OUT, 'fonts'), { recursive: true });
+  fs.copyFileSync(path.join(DECK, 'fonts', 'AmiriQuran-Regular.woff2'), path.join(OUT, 'fonts', 'quran.woff2'));
   // المصطلحات: مرتبة هجائيًّا، ويُحذف المكرر في الدرس نفسه
   const seenT = new Set();
   const terms = glossary.filter((g) => { const k = g.b + g.l + bare(g.t); if (seenT.has(k)) return false; seenT.add(k); return true; })
