@@ -29,8 +29,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .small{font-size:14px;color:var(--mut)}
 .ruq{font-family:var(--ruq)}
 /* آية داخل كلام: كلها بخط المصحف حتى لا تتقطع حروفها (arabic.js) */
-.qt{font-family:var(--qr);font-size:1.1em;font-weight:400;font-synthesis:none;line-height:1.5}
-.ay .qt,.ayat .qt,.ev.quran .txt .qt{font-size:inherit;line-height:inherit}
+.aya{font-family:var(--qr);font-size:1.1em;font-weight:400;font-synthesis:none;line-height:1.5}
+.ay .aya,.ayat .aya,.ev.quran .txt .aya{font-size:inherit;line-height:inherit}
 svg.i{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* الشريط العلوي */
