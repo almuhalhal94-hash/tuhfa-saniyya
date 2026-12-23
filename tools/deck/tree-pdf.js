@@ -8,7 +8,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
-const { AR, esc, FONTS } = require('./handout');
+const { AR, esc, FONTS, joinArabic } = require('./handout');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(ROOT, 'tools', 'site', 'src');
@@ -55,6 +55,7 @@ ${css}</style></head><body>${body}</body></html>`;
     const p = await browser.newPage();
     await p.setContent(doc(body, CSS + COVER_CSS), { waitUntil: 'load' });
     await p.evaluate((t) => { document.title = t; return document.fonts.ready; }, title);
+    await joinArabic(p);
     const bad = await p.evaluate(`(${fitSheets.toString()})(document) && [...document.querySelectorAll('[data-over]')].map((s) => s.querySelector('h2').textContent + ' / ' + s.querySelector('h3').textContent)`);
     if (bad) { console.error('✗ لم يتسع النص:', bad); process.exitCode = 1; }
     const small = await p.evaluate(() => Math.min(...[...document.querySelectorAll('.tsheet')].map((s) => +s.style.getPropertyValue('--fl'))));

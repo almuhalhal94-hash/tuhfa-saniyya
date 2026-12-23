@@ -451,6 +451,20 @@ function runs(str, base, accent) {
   return out;
 }
 
+// كل كلمة قرآنية داخل الكلام قطعة مستقلة بخط أميري، وإلا تقطعت حروفها (Tajawal بلا علامات الرسم العثماني)
+const { splitQuran } = require('../site/src/arabic.js');
+function quranText(text) {
+  const src = Array.isArray(text) ? text : typeof text === 'string' ? [{ text, options: {} }] : null;
+  if (!src) return text;
+  const out = src.flatMap((r) => {
+    if (typeof r.text !== 'string') return [r];
+    const p = splitQuran(r.text); if (!p.some((x) => x.q)) return [r];
+    const { breakLine, ...o } = r.options || {};
+    return p.map((x, i) => ({ text: x.t, options: { ...o, ...(x.q ? { fontFace: 'Amiri' } : {}), ...(breakLine && i === p.length - 1 ? { breakLine } : {}) } }));
+  });
+  return out.length === src.length ? text : out;
+}
+
 async function build(lessonFile, outDir) {
   const L = require(path.resolve(lessonFile));
   const BK = BOOKS[L.book || 'tuhfa'];
@@ -500,7 +514,7 @@ async function build(lessonFile, outDir) {
   // الهوامش تُكتب هنا بالبوصة وبترتيب CSS [أعلى، يمين، أسفل، يسار]،
   // وpptxgenjs يقرؤها بالنقاط وبترتيب [يسار، يمين، أسفل، أعلى]
   const pts = (m) => (Array.isArray(m) ? [m[3], m[1], m[2], m[0]].map((v) => v * 72) : m * 72);
-  const T = (text, o) => { const n = o.objectName || name(); cur.slide.addText(text, { isTextBox: true, rtlMode: true, lang: 'ar-SA', fontFace: BODY, align: 'right', valign: 'middle', ...o, margin: pts(o.margin ?? 0.08), objectName: n }); return n; };
+  const T = (text, o) => { const n = o.objectName || name(); cur.slide.addText(quranText(text), { isTextBox: true, rtlMode: true, lang: 'ar-SA', fontFace: BODY, align: 'right', valign: 'middle', ...o, margin: pts(o.margin ?? 0.08), objectName: n }); return n; };
   const S = (shape, o) => { const n = name(); cur.slide.addShape(shape, { ...o, objectName: n }); return n; };
   const I = (o) => { const n = name(); cur.slide.addImage({ ...o, objectName: n }); return n; };
   const step = (items, opt = {}) => cur.m.steps.push({ auto: !!opt.auto, items });
