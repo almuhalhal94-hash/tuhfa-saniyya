@@ -56,7 +56,7 @@ const nMemo = walk(path.join(ROOT, 'مذكرات')).length;
 
 const rows = lessons.map((L) => `<tr><td class="n">${AR(L.no)}</td><td>${esc(L.title)}</td><td class="r">${AR(L.quiz.length)}</td></tr>`).join('');
 const files = [
-  ['عروض PowerPoint تفاعلية', 'نص المتن، والشرح، والأدلة من الكتاب والسنة، والتشجير، والتقويم بنمط اختبار المستويات، ونموذج الإجابة.'],
+  ['عروض PowerPoint تفاعلية', M.deckNote || 'نص المتن، والشرح، والأدلة من الكتاب والسنة، والتشجير، والتقويم بنمط اختبار المستويات، ونموذج الإجابة.'],
   ['مذكرات الطالب PDF', 'محلولة وغير محلولة لكل درس، جاهزة للطباعة.'],
   ['مذكرات Word', 'قابلة للتعديل، محلولة وغير محلولة.'],
   ['مذكرات PowerPoint', 'للعرض على السبورة الذكية.'],
@@ -88,7 +88,7 @@ td{padding:7.5px 14px;font-size:20px;border-bottom:1px solid #f0e6cc}tr:nth-chil
 .src b{color:#b8862b}
 .end{margin-top:34px;background:#053524;color:#e9b44c;text-align:center;font-weight:800;font-size:30px;padding:22px}
 </style></head><body>
-<div class="hero"><span class="badge">العقيدة · حقيبة تعليمية كاملة</span>
+<div class="hero"><span class="badge">${esc(M.badge || 'العقيدة')} · حقيبة تعليمية كاملة</span>
 <h1${M.name.length > 22 ? ' style="font-size:78px"' : ''}>${esc(M.name)}</h1>
 <div class="t2">عروض تفاعلية ومذكرات للطالب، درسًا درسًا</div>
 <div class="t3">${esc(M.author)}</div>
@@ -96,11 +96,11 @@ td{padding:7.5px 14px;font-size:20px;border-bottom:1px solid #f0e6cc}tr:nth-chil
 <div class="stats">
 <div class="st"><b>${AR(LESSONS.length)}</b><span>${LESSONS.length > 10 ? 'درسًا' : 'دروس'} + تقويم شامل</span></div>
 <div class="st"><b>${AR(nSlides)}</b><span>شريحة تفاعلية</span></div>
-<div class="st"><b>${AR(nDalil)}</b><span>دليلًا من الكتاب والسنة</span></div>
+<div class="st"><b>${AR(nDalil)}</b><span>${esc(M.dalilLabel || 'دليلًا من الكتاب والسنة')}</span></div>
 <div class="st"><b>${AR(nMemo)}</b><span>ملف مذكرة</span></div></div>
 <div class="grid"><div style="flex:1.15"><h2>الدروس</h2><table><tr><th>#</th><th>الدرس</th><th style="text-align:center">الأسئلة</th></tr>${rows}</table></div>
 <div style="flex:1"><h2>الملفات</h2>${files.map(([a, b], i) => `<div class="f"><i>${AR(i + 1)}</i><div><b>${a}</b><p>${b}</p></div></div>`).join('')}</div></div>
-<div class="src">${M.sources.map((x) => `<b>${esc(x.k)}:</b> ${esc(x.t)}`).join('<br>')}<br><b>الأدلة:</b> الآيات بالرسم العثماني بسورها وأرقامها، والأحاديث بمصادرها وأرقامها.</div>
+<div class="src">${M.sources.map((x) => `<b>${esc(x.k)}:</b> ${esc(x.t)}`).join('<br>')}<br><b>الأدلة:</b> ${esc(M.dalilNote || 'الآيات بالرسم العثماني بسورها وأرقامها، والأحاديث بمصادرها وأرقامها.')}</div>
 <div class="end">نسأل اللهَ أن يجعله خالصًا لوجهه الكريم، وأن ينفع به</div>
 </body></html>`;
 
