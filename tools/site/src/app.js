@@ -1,5 +1,6 @@
 import { buildIndex, search, snippet, pickContext, hlRanges, norm } from './search-core.js';
 import { sheetHTML, fitSheets } from './tree-sheet.js';
+import { watchArabic } from './arabic.js';
 {
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -8,6 +9,10 @@ const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
 const store = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch {} } };
+
+// خط المصحف للآيات أينما وردت، ووصل الحروف (انظر arabic.js)
+const QF = document.fonts.load('20px "Quran Web"', 'ٱلۡ').catch(() => {});
+watchArabic(document.body);
 
 // أيقونات خطية
 const P = {
@@ -403,7 +408,7 @@ route(/^maps-([a-z0-9]+)$/, async (key) => {
     try {
       const L = await lesson(key, +bt.dataset.pv);
       pv.innerHTML = L.maps.map((m, i) => sheetHTML(m.node, { no: L.no, title: L.title, sub: [L.label || `الدرس ${AR(L.no)}`, L.foot].filter(Boolean).join(' · '), k: i + 1, n: L.maps.length, book: b.name })).join('');
-      await document.fonts.ready; fitSheets(pv);
+      await QF; await document.fonts.ready; fitSheets(pv);
     } catch { pv.innerHTML = '<p class="small">تعذّرت المعاينة. افتح ملف PDF.</p>'; }
   });
   $('#lf').oninput = (e) => {
