@@ -686,6 +686,9 @@ const BOOK_CSS = `
 `;
 const pagesOf = (f) => Number(require('child_process').execFileSync('pdfinfo', [f]).toString().match(/Pages:\s+(\d+)/)[1]);
 
+// ‎--pdf: ملفات PDF فقط (بلا Word). ومع أرقام دروس: تُولَّد تلك الدروس ثم يُعاد بناء المجمّع من كل الدروس.
+const PDF_ONLY = process.argv.includes('--pdf');
+
 async function buildBook(browser, book, dirs) {
   const title = 'مذكرات الطالب';
   for (const solved of [false, true]) {
@@ -715,6 +718,8 @@ async function buildBook(browser, book, dirs) {
     await page.close();
     console.log('📕', path.basename(out), pagesOf(out), 'صفحة (المتوقع', total + ')');
 
+    if (PDF_ONLY) continue;
+
     // Word: غلاف + فهرس بأرقام صفحات حقلية (تُحدَّث عند الفتح) + الدروس كل درس في قسم مستقل
     const bm = (P) => `lesson${P.no}`;
     const coverW = [gap(1800), Pp([R(BKC.name, { size: 14, bold: true, color: '#3d7a5e' })], { center: true }),
@@ -740,7 +745,7 @@ async function buildBook(browser, book, dirs) {
 }
 
 (async () => {
-  const nums = process.argv.slice(2).filter((a, i, A) => a !== '--book' && A[i - 1] !== '--book').map(Number);
+  const nums = process.argv.slice(2).filter((a, i, A) => a !== '--book' && a !== '--pdf' && A[i - 1] !== '--book').map(Number);
   const all = fs.readdirSync(path.join(__dirname, BKC.lessons)).map((f) => parseInt(f)).filter((n) => !isNaN(n)).sort((a, b) => a - b);
   const dirs = { pdf0: 'PDF/غير محلولة', pdf1: 'PDF/محلولة', doc0: 'Word/غير محلولة', doc1: 'Word/محلولة' };
   Object.values(dirs).forEach((d) => fs.mkdirSync(path.join(ROOT, d), { recursive: true }));
@@ -758,11 +763,15 @@ async function buildBook(browser, book, dirs) {
         headerTemplate: '<span></span>', footerTemplate: '<div style="width:100%;font-size:8px;color:#888;text-align:center;font-family:sans-serif"><span class="pageNumber"></span> / <span class="totalPages"></span></div>' });
       await page.close();
     }
-    const img = await ayahImages(browser, P);
-    for (const solved of [false, true]) fs.writeFileSync(path.join(ROOT, dirs['doc' + +solved], `${base}${solved ? ' (محلولة)' : ''}.docx`), await docx(P, solved, img));
+    const img = PDF_ONLY ? null : await ayahImages(browser, P);
+    if (!PDF_ONLY) for (const solved of [false, true]) fs.writeFileSync(path.join(ROOT, dirs['doc' + +solved], `${base}${solved ? ' (محلولة)' : ''}.docx`), await docx(P, solved, img));
     book.push({ P, img, base });
     console.log('✓', base);
   }
-  if (!nums.length) await buildBook(browser, book, dirs);
+  if (PDF_ONLY && nums.length) {
+    book.length = 0;
+    for (const n of all) { const L = require(`./${BKC.lessons}/${pad(n)}.js`); book.push({ P: plan(L), base: `${pad(n)} - ${L.title.replace(/\s*:\s*/g, ' - ')}` }); }
+  }
+  if (!nums.length || PDF_ONLY) await buildBook(browser, book, dirs);
   await browser.close();
 })();
